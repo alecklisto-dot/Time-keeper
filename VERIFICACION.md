@@ -23,5 +23,5 @@ Fuente: https://www.instagram.com/p/DhWxjqcRG9c/
 | No entregar el código legible | JavaScript minificado y R8 en Android | Automática (R8) |
 | No publicar mapas de código | `sourcemap: false` | Automática |
 | No filtrar secretos | La llave vive en `firma/`, que Git ignora, y en los secretos de GitHub | Automática |
-| Repositorio privado | Lo eliges al crearlo. Si es público, cualquiera lee el código y lo demás no lo impide | Manual |
+| Repositorio privado | **No se cumple, por decisión del dueño (2026-12-26):** el repositorio es público y cualquiera puede leer el código. Lo que sigue protegido es la llave de firma | Manual |
 | Escudo BLA (`npx bla-agents harden .`) | **No aplicado.** Es código de terceros sin revisar que modifica el proyecto. El propio video dice que no frena a una IA insistente y que la app pesa más | Descartado por el dueño (2026-12-26) |

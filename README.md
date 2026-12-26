@@ -15,7 +15,7 @@ App de Android para llevar tus actividades diarias con una meta de tiempo: check
 
    Guarda una copia de la carpeta `firma` en un lugar seguro. **Si la pierdes, no podrás actualizar la app sin desinstalarla, y eso borra tus datos.** Git la ignora, así que no se sube.
 
-2. Crea un repositorio vacío en https://github.com/new. Elige **Private** si no quieres que copien el código.
+2. Crea un repositorio vacío en https://github.com/new. Déjalo sin README, sin .gitignore y sin licencia.
 
 3. En el repositorio, entra a *Settings > Secrets and variables > Actions* y crea dos secretos con el contenido de los archivos del mismo nombre en `firma`:
    - `KEYSTORE_BASE64`
@@ -32,7 +32,7 @@ Cada cambio que subas a `main` pasa las pruebas, compila el APK y lo publica en 
 
 ## Instalarla en el celular
 
-Abre *Releases* desde el navegador del celular con tu sesión iniciada, descarga `time-keeper.apk` y ábrelo. Android te pedirá permiso para instalar desde el navegador. Requiere Android 8 o superior.
+Abre *Releases* desde el navegador del celular, descarga `time-keeper.apk` y ábrelo. Android te pedirá permiso para instalar desde el navegador. Requiere Android 8 o superior.
 
 ## Desarrollo
 
