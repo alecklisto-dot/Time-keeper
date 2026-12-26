@@ -18,7 +18,7 @@ Una sola persona, en un celular Android. Sin cuentas ni nube: los datos viven en
 4. Revisar el avance en Calendario y Dashboard.
 
 ## 4. Inputs
-Actividades iniciales de ejemplo:
+De fábrica no trae actividades. Ejemplos de uso:
 - Inglés: 60 min, todos los días
 - Gym: 60 min, lunes, miércoles y viernes
 - Leer: 20 min, todos los días (supuesto)
@@ -43,7 +43,9 @@ Actividades iniciales de ejemplo:
 - Cronómetro olvidado: al doble de la meta se detiene y pregunta cuánto se hizo de verdad (supuesto).
 - Cambiar la meta aplica desde hoy; los días pasados conservan su meta anterior.
 - Dejar una actividad la archiva: sale del checklist, conserva su historial y se puede reactivar.
-- Borrar una actividad pide confirmación y elimina también su historial.
+- Eliminar una actividad pide confirmación y borra también su historial.
+- Mantener presionada una actividad abre un menú rápido para editarla o eliminarla.
+- Deslizar el dedo a los lados cambia de pestaña.
 - Solo corre un cronómetro a la vez, y su tiempo cuenta para el día en que empezó, aunque cruce la medianoche (supuesto).
 - El cronómetro debe seguir bien con el celular bloqueado o la app cerrada.
 

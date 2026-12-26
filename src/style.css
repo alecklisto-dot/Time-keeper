@@ -20,7 +20,7 @@ body {
   background: var(--plano); color: var(--tinta); font: 400 1rem/1.45 'Onest Variable', system-ui, sans-serif;
   font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
 }
-main { max-width: 34rem; margin: auto; padding: calc(env(safe-area-inset-top) + 1.75rem) 1.25rem calc(env(safe-area-inset-bottom) + 6.5rem); }
+main { min-height: 100dvh; touch-action: pan-y; user-select: none; -webkit-user-select: none; max-width: 34rem; margin: auto; padding: calc(env(safe-area-inset-top) + 1.75rem) 1.25rem calc(env(safe-area-inset-bottom) + 6.5rem); }
 h1 { font-size: 1.5rem; font-weight: 650; line-height: 1.15; letter-spacing: -.02em; }
 h2 { font-size: 1.1rem; font-weight: 650; }
 main > h2 { margin: 2.25rem 0 .5rem; }
@@ -69,7 +69,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .principal { display: block; text-align: center; text-decoration: none; background: var(--tinta); color: var(--plano); margin-top: 1.25rem; }
 .secundario { border: 1.5px solid var(--linea); }
 .texto { color: var(--suave); font-weight: 600; padding: 0 .5rem; }
-.peligro { color: var(--error); }
+.texto.peligro, .secundario.peligro { color: var(--error); }
 .principal.borrar { background: var(--error); color: var(--papel); }
 .par { display: flex; gap: .75rem; justify-content: space-between; }
 

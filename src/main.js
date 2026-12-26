@@ -86,7 +86,7 @@ function hoy() {
   return `<header class="dia"><h1>${formato(k, { weekday: 'long' })} ${L.fecha(k).getDate()}</h1>${filas.length ? `<p><strong>${porcentaje(L.avanceDia(s, k))}</strong> del día</p>` : ''}</header>
     ${filas.length ? barraDia(filas) : ''}
     ${panelTimer()}
-    ${filas.length ? `<ul class="lista-filas">${filas.map(filaHoy).join('')}</ul>` : '<p class="vacio">Hoy no te toca ninguna actividad. Agrega una o disfruta el descanso.</p>'}
+    ${filas.length ? `<ul class="lista-filas">${filas.map(filaHoy).join('')}</ul>` : `<p class="vacio">${s.activities.length ? 'Hoy no te toca ninguna actividad. Agrega una o disfruta el descanso.' : 'Aún no tienes actividades. Crea la primera: ponle nombre, cuántos minutos al día y qué días te toca.'}</p>`}
     <button class="principal" data-do="nueva">Nueva actividad</button>`;
 }
 
@@ -231,7 +231,7 @@ function hojaActividad(a) {
     ${a && !vieja ? '<p class="nota">Los cambios de meta y de días cuentan desde hoy. Lo anterior no se mueve.</p>' : ''}
     <p class="error" role="alert"></p>
     <button class="principal" data-hoja="guardar">${vieja ? 'Reactivar' : 'Guardar'}</button>
-    <div class="par">${a && !vieja ? '<button type="button" class="texto" data-hoja="archivar">Archivar</button>' : ''}${a ? '<button type="button" class="texto peligro" data-hoja="borrar">Borrar</button>' : ''}<button type="button" class="texto" data-hoja="cerrar">Cancelar</button></div>`, {
+    <div class="par">${a && !vieja ? '<button type="button" class="texto" data-hoja="archivar">Archivar</button>' : ''}${a ? '<button type="button" class="texto peligro" data-hoja="eliminar">Eliminar</button>' : ''}<button type="button" class="texto" data-hoja="cerrar">Cancelar</button></div>`, {
     guardar: async () => {
       const f = new FormData(hoja.querySelector('form'));
       const name = f.get('nombre').trim();
@@ -245,10 +245,7 @@ function hojaActividad(a) {
       cambiar(L.guardarActividad(s, { id: a?.id, name, color: Number(f.get('color')), reminder, goal, days }, hoyK()));
       if (reminder) await permisoYAvisos();
     },
-    borrar: () => {
-      if (s.timer?.act === a.id) return error('Detén el cronómetro antes de borrar.');
-      hojaBorrar(a);
-    },
+    eliminar: () => hojaEliminar(a),
     archivar: () => {
       if (s.timer?.act === a.id) return error('Detén el cronómetro antes de archivar.');
       cambiar(L.archivar(s, a, hoyK()));
@@ -258,13 +255,23 @@ function hojaActividad(a) {
   });
 }
 
-function hojaBorrar(a) {
-  const total = L.minutosTotales(s, a.id);
-  abrirHoja(`¿Borrar ${esc(a.name)}?`, `<p>${total ? `Se borra también su historial (${horas(total)}) y cambian los porcentajes de los días en que la hiciste.` : 'Todavía no tiene tiempo registrado.'} No se puede deshacer.</p>
-    ${total && !L.archivada(a, hoyK()) ? '<p class="nota">Si solo quieres dejar de hacerla, archívala y conservas tu historial.</p>' : ''}
-    <button class="principal borrar" data-hoja="si">Borrar actividad</button>
+function hojaMenu(a) {
+  abrirHoja(esc(a.name), `<button type="button" class="secundario" data-hoja="editar">Editar</button>
+    <button type="button" class="secundario peligro" data-hoja="eliminar">Eliminar</button>
     <button type="button" class="texto" data-hoja="cerrar">Cancelar</button>`, {
-    si: () => { hoja.close(); cambiar(L.borrarActividad(s, a.id)); avisar(`${a.name} borrada.`); },
+    editar: () => hojaActividad(a),
+    eliminar: () => hojaEliminar(a),
+  });
+}
+
+function hojaEliminar(a) {
+  if (s.timer?.act === a.id) { hoja.close(); return avisar('Detén el cronómetro antes de eliminarla.'); }
+  const total = L.minutosTotales(s, a.id);
+  abrirHoja(`¿Eliminar ${esc(a.name)}?`, `<p>${total ? `Se elimina también su historial (${horas(total)}) y cambian los porcentajes de los días en que la hiciste.` : 'Todavía no tiene tiempo registrado.'} No se puede deshacer.</p>
+    ${total && !L.archivada(a, hoyK()) ? '<p class="nota">Si solo quieres dejar de hacerla, archívala y conservas tu historial.</p>' : ''}
+    <button class="principal borrar" data-hoja="si">Eliminar actividad</button>
+    <button type="button" class="texto" data-hoja="cerrar">Cancelar</button>`, {
+    si: () => { hoja.close(); cambiar(L.borrarActividad(s, a.id)); avisar(`${a.name} eliminada.`); },
   });
 }
 
@@ -365,6 +372,54 @@ $('nav').addEventListener('click', (e) => {
   if (tab !== e.target.dataset.tab) S.sonar('pestana');
   irA(e.target.dataset.tab);
 });
+
+// ---------- Gestos ----------
+let toque = null;
+let ignorarClic = false;
+const soltar = () => { clearTimeout(toque?.espera); toque = null; };
+vista.addEventListener('pointerdown', (e) => {
+  soltar();
+  if (!e.isPrimary || e.button) return;
+  const fila = e.target.closest('.fila, .fila-dia, tbody tr');
+  const id = fila?.dataset.id ?? fila?.querySelector('[data-id]')?.dataset.id;
+  toque = { x: e.clientX, y: e.clientY };
+  if (id) {
+    toque.espera = setTimeout(() => {
+      soltar();
+      // Al levantar el dedo llega un clic que abriría otra cosa o cerraría el menú.
+      ignorarClic = true;
+      S.sonar('toque');
+      hojaMenu(actividad(id));
+    }, 500);
+  }
+});
+vista.addEventListener('pointermove', (e) => {
+  if (toque && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 10) clearTimeout(toque.espera);
+});
+vista.addEventListener('pointerup', (e) => {
+  if (!toque) return;
+  const dx = e.clientX - toque.x;
+  const dy = e.clientY - toque.y;
+  // Junto a los bordes manda el gesto de regresar de Android.
+  const enBorde = toque.x < 24 || toque.x > innerWidth - 24;
+  soltar();
+  if (e.pointerType === 'mouse' || enBorde || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const orden = Object.keys(PANTALLAS);
+  const nueva = orden[orden.indexOf(tab) - Math.sign(dx)];
+  ignorarClic = true;
+  if (!nueva) return;
+  S.sonar('pestana');
+  irA(nueva);
+});
+vista.addEventListener('pointercancel', soltar);
+vista.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('pointerdown', () => { ignorarClic = false; }, true);
+document.addEventListener('click', (e) => {
+  if (!ignorarClic) return;
+  ignorarClic = false;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
 hoja.addEventListener('click', (e) => {
   if (e.target === hoja && !accionHoja.obligatoria) return hoja.close();
   const b = e.target.closest('[data-hoja]');
@@ -400,7 +455,7 @@ App.addListener('backButton', () => {
 });
 
 const { estado, danado } = await D.cargar();
-s = estado ?? L.estadoInicial(hoyK());
+s = estado ?? L.estadoInicial();
 pintar();
 performance.mark('primera-pantalla');
 if (!estado) D.guardar(s);

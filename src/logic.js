@@ -10,15 +10,7 @@ export const lunesDe = (k) => mover(k, -((fecha(k).getDay() + 6) % 7));
 
 const nuevoId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-export const estadoInicial = (hoy) => ({
-  activities: [
-    ['Inglés', 60, [0, 1, 2, 3, 4, 5, 6], 1],
-    ['Gym', 60, [1, 3, 5], 2],
-    ['Leer', 20, [0, 1, 2, 3, 4, 5, 6], 3],
-  ].map(([name, goal, days, color]) => ({ id: nuevoId(), name, color, reminder: null, versions: [{ from: hoy, goal, days }] })),
-  entries: [],
-  timer: null,
-});
+export const estadoInicial = () => ({ activities: [], entries: [], timer: null });
 
 export const version = (a, k) => a.versions.findLast((v) => v.from <= k);
 export const metaEn = (a, k) => { const v = version(a, k); return v?.days.includes(fecha(k).getDay()) ? v.goal : 0; };

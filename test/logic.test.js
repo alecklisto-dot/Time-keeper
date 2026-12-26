@@ -4,7 +4,9 @@ import * as L from '../src/logic.js';
 
 // 2026-01-14 es miércoles.
 const MIE = '2026-01-14';
-const base = (desde = '2026-01-01') => L.estadoInicial(desde);
+const TODOS = [0, 1, 2, 3, 4, 5, 6];
+const base = (desde = '2026-01-01') => [['Inglés', 60, TODOS], ['Gym', 60, [1, 3, 5]], ['Leer', 20, TODOS]]
+  .reduce((s, [name, goal, days], i) => L.guardarActividad(s, { name, goal, days, color: i + 1, reminder: null }, desde), L.estadoInicial());
 const act = (s, n) => s.activities.find((a) => a.name === n);
 const reg = (s, n, k, min) => L.registrar(s, act(s, n).id, k, min, 'manual');
 const a = (k, h, m = 0) => { const d = L.fecha(k); d.setHours(h, m); return d; };
@@ -137,6 +139,13 @@ test('solo avisa de versiones más nuevas', () => {
   assert.ok(L.esMasNueva('v1.1.0', '1.0.9'));
   assert.ok(!L.esMasNueva('v1.0.9', '1.0.9'));
   assert.ok(!L.esMasNueva('v1.0.2', '1.0.10'));
+});
+
+test('de fábrica no trae actividades', () => {
+  const s = L.estadoInicial();
+  assert.ok(L.esValido(s));
+  assert.equal(L.avanceDia(s, MIE), null);
+  assert.equal(L.avanceSemana(s, MIE), null);
 });
 
 test('el respaldo se valida', () => {
