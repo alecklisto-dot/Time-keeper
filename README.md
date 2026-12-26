@@ -1,57 +1,59 @@
 # Time Keeper
 
-App de Android para llevar tus actividades diarias con una meta de tiempo: checklist, cronómetro, calendario y dashboard. Sin cuentas y sin nube.
+Una app de Android para dedicarle tiempo todos los días a lo que te importa. Le pones a cada actividad una meta en minutos, la vas registrando y ves tu constancia en un calendario y un dashboard.
 
-- [Especificación](ESPECIFICACION.md)
-- [Parámetros de verificación](VERIFICACION.md)
+**[Descargar la última versión (APK)](https://github.com/alecklisto-dot/Time-keeper/releases/latest/download/time-keeper.apk)** para Android 8 o superior.
 
-## Publicarla en GitHub (una sola vez)
+![Pantallas de Hoy, Calendario y Dashboard con actividades de ejemplo](docs/pantallas.png)
 
-1. Crea la llave que firma la app, desde esta carpeta en PowerShell:
+## Qué puedes hacer
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\crear-llave.ps1
-   ```
+- **Registrar como te acomode:** marca la actividad con un toque, usa el cronómetro o anota los minutos a mano.
+- **Elegir los días de cada actividad.** Si el gym solo toca lunes, miércoles y viernes, el martes no te rompe la racha.
+- **Ver tu mes de un vistazo.** Cada día se colorea según cuánto cumpliste, y al tocarlo ves el detalle.
+- **Seguir tus rachas,** tu avance de la semana y las horas que llevas en cada actividad.
+- **Recibir avisos** cuando el cronómetro llega a tu meta, y un recordatorio por actividad a la hora que elijas.
+- **Corregir lo de ayer** si se te olvidó registrarlo.
 
-   Guarda una copia de la carpeta `firma` en un lugar seguro. **Si la pierdes, no podrás actualizar la app sin desinstalarla, y eso borra tus datos.** Git la ignora, así que no se sube.
+No pide cuenta ni usa internet. Tus datos se quedan en tu teléfono y puedes exportar un respaldo cuando quieras.
 
-2. Crea un repositorio vacío en https://github.com/new. Déjalo sin README, sin .gitignore y sin licencia.
+## Instalar
 
-3. En el repositorio, entra a *Settings > Secrets and variables > Actions* y crea dos secretos con el contenido de los archivos del mismo nombre en `firma`:
-   - `KEYSTORE_BASE64`
-   - `KEYSTORE_PASSWORD`
+1. Abre el enlace de descarga desde tu celular.
+2. Abre el archivo y acepta instalar desde el navegador. Android puede advertirte porque la app no viene de Play Store.
+3. Para actualizar, instala la versión nueva encima. **No desinstales la anterior:** se borrarían tus datos.
 
-4. Sube el código, con la dirección de tu repositorio:
+## Conviene saber
 
-   ```powershell
-   git remote add origin https://github.com/TU-USUARIO/TU-REPO.git
-   git push -u origin main
-   ```
+- Los recordatorios se programan para 14 días y se renuevan al abrir la app. Si pasas más tiempo sin abrirla, dejan de sonar.
+- Algunas marcas retrasan los avisos para ahorrar batería. Si te pasa, quítale la restricción de batería a Time Keeper.
 
-Cada cambio que subas a `main` pasa las pruebas, compila el APK y lo publica en *Releases*.
+## Para desarrollar
 
-## Instalarla en el celular
+Está hecha con JavaScript, [Vite](https://vite.dev) y [Capacitor](https://capacitorjs.com). Necesitas Node 24.
 
-Abre *Releases* desde el navegador del celular, descarga `time-keeper.apk` y ábrelo. Android te pedirá permiso para instalar desde el navegador. Requiere Android 8 o superior.
-
-## Desarrollo
-
-Requiere Node 24.
+```sh
+npm ci
+npm run dev
+```
 
 | Comando | Qué hace |
 |---|---|
-| `npm ci` | Instala las dependencias |
-| `npm run dev` | Abre la app en el navegador (sin avisos) |
 | `npm test` | Prueba las reglas de metas, rachas y avisos |
-| `npm run build` y `npm run verificar` | Compila y revisa los parámetros |
+| `npm run build` | Compila la parte web |
+| `npm run verificar` | Revisa velocidad y seguridad de lo compilado |
 
-- `src/logic.js`: reglas, sin pantalla ni Android.
-- `src/device.js`: guardado, avisos y respaldo.
-- `src/sonidos.js`: sonidos (los archivos están en `src/sonidos`).
-- `src/main.js` y `src/style.css`: pantallas.
+Las reglas están en `src/logic.js`, las pantallas en `src/main.js` y lo que toca el teléfono en `src/device.js`. Hay más detalle en la [especificación](ESPECIFICACION.md) y en los [criterios de verificación](VERIFICACION.md).
 
-## Límites conocidos
+<details>
+<summary>Publicar tu propia copia</summary>
 
-- Los recordatorios se programan con 14 días de anticipación y se renuevan al abrir la app. Si pasas más de 14 días sin abrirla, dejan de sonar.
-- Los datos viven en el teléfono. Android puede incluirlos en su copia de seguridad de Google si la tienes activa; aun así, exporta un respaldo de vez en cuando.
-- Algunas marcas retrasan avisos para ahorrar batería. Si te pasa, quita la restricción de batería a Time Keeper.
+GitHub Actions compila, firma y publica el APK con cada cambio de código en `main`. Para que funcione en tu copia:
+
+1. Crea tu llave de firma en Windows, con Java instalado: `powershell -ExecutionPolicy Bypass -File scripts\crear-llave.ps1`
+2. En *Settings > Secrets and variables > Actions*, crea los secretos `KEYSTORE_BASE64` y `KEYSTORE_PASSWORD` con el contenido de los archivos del mismo nombre en `firma`.
+3. Sube un cambio a `main`.
+
+Guarda una copia de la carpeta `firma` en un lugar seguro. Sin esa llave no podrás publicar actualizaciones que se instalen encima.
+
+</details>
