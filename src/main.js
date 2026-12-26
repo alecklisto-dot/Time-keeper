@@ -57,7 +57,7 @@ const actividad = (id) => s.activities.find((a) => a.id === id);
 const barraDia = (filas) => {
   const conMeta = filas.filter((f) => f.meta);
   return `<div class="barra-dia" aria-hidden="true">${conMeta.map((f) => `
-    <span style="flex:${f.meta}"><i class="c${f.a.color}" style="width:${Math.min(100, f.hecho / f.meta * 100)}%"></i></span>`).join('')}</div>`;
+    <span style="flex:${f.meta}"><i class="c${f.a.color}" data-mide="${f.a.id}" style="width:${Math.min(100, f.hecho / f.meta * 100)}%"></i></span>`).join('')}</div>`;
 };
 
 function filaHoy({ a, meta, hecho }) {
@@ -134,7 +134,7 @@ function dashboard() {
   return `<header class="dia"><h1>Esta semana</h1><p><strong>${porcentaje(L.avanceSemana(s, h))}</strong></p></header>
     <ol class="barras">${L.diasSemana(h).map((k, i) => {
     const r = k > h ? null : L.avanceDia(s, k);
-    return `<li aria-label="${DIAS[i][2]}: ${k > h ? 'pendiente' : porcentaje(r)}"><small>${r === null ? '' : `${L.pct(r)}%`}</small><span><i style="height:${r === null ? 0 : r * 100}%"></i></span>${DIAS[i][1]}</li>`;
+    return `<li aria-label="${DIAS[i][2]}: ${k > h ? 'pendiente' : porcentaje(r)}"><small>${r === null ? '' : `${L.pct(r)}%`}</small><span><i data-mide="${k}" style="height:${r === null ? 0 : r * 100}%"></i></span>${DIAS[i][1]}</li>`;
   }).join('')}</ol>
     <h2>Por actividad</h2>
     ${activas.length ? `<table><thead><tr><th scope="col">Actividad</th><th scope="col">Racha</th><th scope="col">Semana</th><th scope="col">Total</th></tr></thead><tbody>${activas.map(fila).join('')}</tbody></table>` : '<p class="vacio">Agrega una actividad desde Hoy para ver tu avance.</p>'}
@@ -148,9 +148,37 @@ function dashboard() {
 }
 
 const PANTALLAS = { hoy, calendario, dashboard };
+const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+function animar(el, desde, duration) {
+  if (el && !sinMovimiento.matches) el.animate([desde, {}], { duration, easing: 'cubic-bezier(.2, .7, .3, 1)' });
+}
+const entrar = (el, dx) => animar(el, { opacity: 0, transform: `translateX(${dx}px)` }, 200);
+
 function pintar() {
+  // Cada cambio repinta todo: recordar lo anterior permite animar solo lo que cambió.
+  const medidas = new Map([...vista.querySelectorAll('[data-mide]')].map((el) => [el.dataset.mide, el.style.cssText]));
+  const sinMarcar = new Set([...vista.querySelectorAll('.check[aria-pressed=false]')].map((el) => el.dataset.id));
   vista.innerHTML = PANTALLAS[tab]();
+  vista.querySelectorAll('[data-mide]').forEach((el) => {
+    const antes = medidas.get(el.dataset.mide);
+    if (antes && antes !== el.style.cssText) animar(el, { [el.style[0]]: antes.match(/[\d.]+%/)[0] }, 400);
+  });
+  vista.querySelectorAll('.check[aria-pressed=true]').forEach((el) => {
+    if (sinMarcar.has(el.dataset.id)) animar(el, { transform: 'scale(.6)' }, 250);
+  });
   document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+}
+
+function irA(nueva) {
+  const orden = Object.keys(PANTALLAS);
+  const lado = Math.sign(orden.indexOf(nueva) - orden.indexOf(tab));
+  tab = nueva;
+  diaCal = hoyK();
+  pintar();
+  scrollTo(0, 0);
+  if (!lado) return;
+  entrar(vista, lado * 20);
+  vista.querySelectorAll('.barras i').forEach((el) => animar(el, { height: 0 }, 400));
 }
 
 // ---------- Hojas ----------
@@ -271,12 +299,13 @@ const ACCIONES = {
   },
   nueva: () => hojaActividad(),
   editar: ({ id }) => hojaActividad(actividad(id)),
-  dia: ({ k }) => { diaCal = k; pintar(); vista.querySelector(`[data-k="${k}"]`).focus(); },
+  dia: ({ k }) => { diaCal = k; pintar(); vista.querySelector(`[data-k="${k}"]`).focus(); entrar($('.detalle'), 0); },
   mes: ({ n }) => {
     const d = L.fecha(diaCal);
     const k = L.clave(new Date(d.getFullYear(), d.getMonth() + Number(n), 1));
     diaCal = k.slice(0, 7) === hoyK().slice(0, 7) ? hoyK() : k;
     pintar();
+    entrar($('.cuadricula'), n * 20);
   },
   exportar: () => D.exportar(s, `time-keeper-${hoyK()}.json`).catch((e) => {
     if (!/cancel/i.test(e.message)) avisar('No se pudo crear el respaldo.');
@@ -303,10 +332,7 @@ vista.addEventListener('change', async (e) => {
 $('nav').addEventListener('click', (e) => {
   if (!e.target.dataset.tab) return;
   if (tab !== e.target.dataset.tab) S.sonar('pestana');
-  tab = e.target.dataset.tab;
-  diaCal = hoyK();
-  pintar();
-  scrollTo(0, 0);
+  irA(e.target.dataset.tab);
 });
 hoja.addEventListener('click', (e) => {
   if (e.target === hoja && !accionHoja.obligatoria) return hoja.close();
@@ -339,7 +365,7 @@ function tic() {
 }
 App.addListener('resume', () => { if (!s) return; tic(); D.sincronizarAvisos(s); });
 App.addListener('backButton', () => {
-  if (hoja.open) { if (!accionHoja.obligatoria) hoja.close(); } else if (tab !== 'hoy') { tab = 'hoy'; pintar(); } else App.minimizeApp();
+  if (hoja.open) { if (!accionHoja.obligatoria) hoja.close(); } else if (tab !== 'hoy') irA('hoy'); else App.minimizeApp();
 });
 
 const { estado, danado } = await D.cargar();

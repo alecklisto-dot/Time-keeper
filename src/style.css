@@ -16,6 +16,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 body {
+  overflow-x: clip;
   background: var(--plano); color: var(--tinta); font: 400 1rem/1.45 'Onest Variable', system-ui, sans-serif;
   font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
 }
@@ -27,6 +28,8 @@ ul, ol { list-style: none; padding: 0; }
 small { color: var(--suave); font-size: .875rem; }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; min-height: 48px; cursor: pointer; }
+button, .dias span, .colores span { transition: transform .12s, background-color .15s, color .15s, box-shadow .15s; }
+button:active:not(:disabled), :active + span { transform: scale(.96); }
 button:disabled { opacity: .35; cursor: default; }
 :focus-visible { outline: 3px solid var(--c1); outline-offset: 2px; }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
@@ -101,8 +104,15 @@ nav button[aria-current=page] { color: var(--tinta); font-weight: 700; box-shado
 
 dialog { width: 100%; max-width: 34rem; max-height: 90dvh; margin: auto auto 0; border: 0; border-radius: 22px 22px 0 0; background: var(--papel); color: var(--tinta); padding: 1.5rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem); }
 dialog::backdrop { background: #0a0e1799; }
-dialog[open] { animation: subir .2s ease-out; }
-@keyframes subir { from { transform: translateY(2rem); opacity: 0; } }
+dialog, dialog::backdrop { opacity: 0; transition: opacity .2s, transform .2s ease-out, overlay .2s allow-discrete, display .2s allow-discrete; }
+dialog { transform: translateY(2rem); }
+dialog[open], dialog[open]::backdrop { opacity: 1; transform: none; }
+@starting-style {
+  dialog[open], dialog[open]::backdrop { opacity: 0; }
+  dialog[open] { transform: translateY(2rem); }
+}
+/* Mientras se despide ya no recibe toques: un doble toque guardaría dos veces. */
+dialog:not([open]) { pointer-events: none; }
 form { display: grid; gap: .9rem; }
 dialog .principal { margin-top: 0; }
 label { display: grid; gap: .3rem; color: var(--suave); font-size: .9rem; }
@@ -123,4 +133,6 @@ input:focus-visible + span { outline: 3px solid var(--c1); outline-offset: 3px; 
 .error { color: var(--error); font-weight: 550; } .error:empty { display: none; }
 #aviso { position: fixed; left: 1.25rem; right: 1.25rem; bottom: calc(env(safe-area-inset-bottom) + 76px); max-width: 31.5rem; margin: auto; padding: .8rem 1rem; border-radius: 12px; background: var(--tinta); color: var(--plano); }
 #aviso:empty { display: none; }
-@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+#aviso:not(:empty) { animation: aparecer .2s ease-out; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(.5rem); } }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; animation: none !important; } }
