@@ -66,6 +66,14 @@ test('archivar conserva historial y la pausa no rompe la racha', () => {
   assert.equal(L.racha(s, act(s, 'Leer'), '2026-01-20'), 1);
 });
 
+test('borrar quita la actividad con su historial y deja lo demás', () => {
+  let s = reg(reg(base(), 'Inglés', MIE, 60), 'Leer', MIE, 20);
+  s = L.borrarActividad(s, act(s, 'Inglés').id);
+  assert.deepEqual([s.activities.map((x) => x.name), s.entries.length], [['Gym', 'Leer'], 1]);
+  assert.equal(L.avanceDia(s, MIE), 0.25);
+  assert.ok(L.esValido(s));
+});
+
 test('solo hoy y ayer son editables', () => {
   assert.deepEqual([MIE, '2026-01-13', '2026-01-12', '2026-01-15'].map((k) => L.editable(k, MIE)), [true, true, false, false]);
 });

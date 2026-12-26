@@ -69,6 +69,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .principal { background: var(--tinta); color: var(--plano); margin-top: 1.25rem; }
 .secundario { border: 1.5px solid var(--linea); }
 .texto { color: var(--suave); font-weight: 600; padding: 0 .5rem; }
+.peligro { color: var(--error); }
+.principal.borrar { background: var(--error); color: var(--papel); }
 .par { display: flex; gap: .75rem; justify-content: space-between; }
 
 .mes { display: flex; align-items: center; margin-bottom: 1rem; }

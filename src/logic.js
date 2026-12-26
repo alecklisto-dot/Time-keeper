@@ -94,6 +94,11 @@ export function guardarActividad(s, { id, name, color, reminder, goal, days }, h
 // Archivar = versión sin días. El pasado queda igual y la pausa no cuenta como falla.
 export const archivar = (s, a, hoy) => guardarActividad(s, { ...a, goal: version(a, hoy).goal, days: [] }, hoy);
 
+// A diferencia de archivar, se lleva todo su historial.
+export const borrarActividad = (s, id) => ({
+  ...s, activities: s.activities.filter((a) => a.id !== id), entries: s.entries.filter((e) => e.act !== id),
+});
+
 // La sesión pertenece al día en que empezó, aunque cruce la medianoche.
 export const iniciar = (s, a, ahora) => ({
   ...s, timer: { act: a.id, start: ahora.getTime(), date: clave(ahora), goal: metaEn(a, clave(ahora)) },

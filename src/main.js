@@ -228,7 +228,7 @@ function hojaActividad(a) {
     ${a && !vieja ? '<p class="nota">Los cambios de meta y de días cuentan desde hoy. Lo anterior no se mueve.</p>' : ''}
     <p class="error" role="alert"></p>
     <button class="principal" data-hoja="guardar">${vieja ? 'Reactivar' : 'Guardar'}</button>
-    <div class="par">${a && !vieja ? '<button type="button" class="texto" data-hoja="archivar">Archivar</button>' : ''}<button type="button" class="texto" data-hoja="cerrar">Cancelar</button></div>`, {
+    <div class="par">${a && !vieja ? '<button type="button" class="texto" data-hoja="archivar">Archivar</button>' : ''}${a ? '<button type="button" class="texto peligro" data-hoja="borrar">Borrar</button>' : ''}<button type="button" class="texto" data-hoja="cerrar">Cancelar</button></div>`, {
     guardar: async () => {
       const f = new FormData(hoja.querySelector('form'));
       const name = f.get('nombre').trim();
@@ -242,12 +242,26 @@ function hojaActividad(a) {
       cambiar(L.guardarActividad(s, { id: a?.id, name, color: Number(f.get('color')), reminder, goal, days }, hoyK()));
       if (reminder) await permisoYAvisos();
     },
+    borrar: () => {
+      if (s.timer?.act === a.id) return error('Detén el cronómetro antes de borrar.');
+      hojaBorrar(a);
+    },
     archivar: () => {
       if (s.timer?.act === a.id) return error('Detén el cronómetro antes de archivar.');
       cambiar(L.archivar(s, a, hoyK()));
       hoja.close();
       avisar(`${a.name} archivada. Puedes reactivarla desde Dashboard.`);
     },
+  });
+}
+
+function hojaBorrar(a) {
+  const total = L.minutosTotales(s, a.id);
+  abrirHoja(`¿Borrar ${esc(a.name)}?`, `<p>${total ? `Se borra también su historial (${horas(total)}) y cambian los porcentajes de los días en que la hiciste.` : 'Todavía no tiene tiempo registrado.'} No se puede deshacer.</p>
+    ${total && !L.archivada(a, hoyK()) ? '<p class="nota">Si solo quieres dejar de hacerla, archívala y conservas tu historial.</p>' : ''}
+    <button class="principal borrar" data-hoja="si">Borrar actividad</button>
+    <button type="button" class="texto" data-hoja="cerrar">Cancelar</button>`, {
+    si: () => { hoja.close(); cambiar(L.borrarActividad(s, a.id)); avisar(`${a.name} borrada.`); },
   });
 }
 

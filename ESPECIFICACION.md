@@ -42,6 +42,7 @@ Actividades iniciales de ejemplo:
 - Cronómetro olvidado: al doble de la meta se detiene y pregunta cuánto se hizo de verdad (supuesto).
 - Cambiar la meta aplica desde hoy; los días pasados conservan su meta anterior.
 - Dejar una actividad la archiva: sale del checklist, conserva su historial y se puede reactivar.
+- Borrar una actividad pide confirmación y elimina también su historial.
 - Solo corre un cronómetro a la vez, y su tiempo cuenta para el día en que empezó, aunque cruce la medianoche (supuesto).
 - El cronómetro debe seguir bien con el celular bloqueado o la app cerrada.
 
