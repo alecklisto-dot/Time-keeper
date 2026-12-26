@@ -91,6 +91,16 @@ test('el cronómetro guarda en el día en que empezó', () => {
   assert.deepEqual([s.entries[0].date, s.entries[0].min], [MIE, 80]);
 });
 
+test('marcar con el cronómetro andando no cuenta doble', () => {
+  for (const [corridos, total] of [[62, 62], [20, 60], [0, 60]]) {
+    let s = base();
+    s = L.iniciar(s, act(s, 'Inglés'), a(MIE, 10));
+    s = L.marcarCorriendo(s, act(s, 'Inglés'), a(MIE, 10 + Math.floor(corridos / 60), corridos % 60));
+    assert.equal(s.timer, null);
+    assert.equal(L.minutosTotales(s, act(s, 'Inglés').id), total);
+  }
+});
+
 test('se considera olvidado al doble de la meta', () => {
   let s = base();
   s = L.iniciar(s, act(s, 'Leer'), a(MIE, 10));

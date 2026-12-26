@@ -140,13 +140,13 @@ function dashboard() {
     <p class="nota">Tus datos viven solo en este teléfono. Guarda una copia de vez en cuando.</p>
     <div class="par"><button class="secundario" data-do="exportar">Exportar</button>
       <button class="secundario" data-do="importar">Importar</button>
-      <input type="file" id="archivo" accept=".json,application/json" hidden></div>`;
+      <input type="file" id="archivo" hidden></div>`;
 }
 
 const PANTALLAS = { hoy, calendario, dashboard };
 function pintar() {
   vista.innerHTML = PANTALLAS[tab]();
-  document.querySelectorAll('nav button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
+  document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
 }
 
 // ---------- Hojas ----------
@@ -244,6 +244,10 @@ const ACCIONES = {
   check: ({ id }) => {
     const a = actividad(id);
     const k = hoyK();
+    if (s.timer?.act === id && s.timer.date === k) {
+      if (L.olvidado(s.timer, ahora())) return hojaOlvidado();
+      return cambiar(L.marcarCorriendo(s, a, ahora()));
+    }
     if (L.minutos(s, id, k) < L.metaEn(a, k)) return cambiar(L.marcar(s, a, k));
     if (s.entries.some((e) => e.act === id && e.date === k && e.type === 'quick')) return cambiar(L.desmarcar(s, a, k));
     hojaTiempo(a, k);

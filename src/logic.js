@@ -107,6 +107,12 @@ export function detener(s, ahora) {
   return min ? registrar(libre, act, date, min, 'timer') : libre;
 }
 
+// Marcar con el cronómetro andando lo detiene; si no, la sesión se contaría dos veces.
+export function marcarCorriendo(s, a, ahora) {
+  const { date } = s.timer;
+  return marcar(detener(s, ahora), a, date);
+}
+
 export function planAvisos(s, ahora) {
   const hoy = clave(ahora);
   const avisos = [];
