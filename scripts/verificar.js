@@ -10,7 +10,7 @@ const enGit = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
 const gradle = readFileSync('android/app/build.gradle', 'utf8');
 
 const pruebas = [
-  ['Ninguna dirección de internet en la app', texto.every(([, t]) => !/(https?|wss?):\/\//.test(t.replaceAll('http://www.w3.org/', '')))],
+  ['Solo se conecta a GitHub para buscar versiones', texto.every(([, t]) => [...t.matchAll(/(?:https?|wss?):\/\/[^/`"'\s]*/g)].every(([u]) => ['http://www.w3.org', 'https://github.com', 'https://api.github.com'].includes(u)))],
   [`JavaScript total menor a 150 kB (${Math.round(js / 1000)} kB)`, js < 150_000],
   ['Sin mapas de código', archivos.every((f) => !f.endsWith('.map')) && texto.every(([, t]) => !t.includes('sourceMappingURL'))],
   ['Sin llaves ni secretos en el repositorio', enGit.every((f) => !/\.(jks|keystore|env|pem|p12)$|^firma\//.test(f))],

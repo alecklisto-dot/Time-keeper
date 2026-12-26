@@ -7,13 +7,13 @@ Fuente: https://www.instagram.com/p/DefHIfUp_jw/
 
 | Criterio | Cómo se cumple | Revisión |
 |---|---|---|
-| Cero peticiones de red antes de la primera pantalla | No hay servidor: datos y tipografía viajan con la app | Automática |
+| Cero peticiones de red antes de la primera pantalla | Datos y tipografía viajan con la app. Solo se conecta a GitHub para buscar versiones: al tocar el botón, o una vez al día en segundo plano | Automática (direcciones permitidas) |
 | Mostrar primero lo guardado en el teléfono | La pantalla se pinta con el estado local | En el navegador |
 | Lo que no es urgente va en segundo plano | Los avisos se programan después de pintar | Lectura del código |
 | Medir el arranque | Marca `primera-pantalla` en `src/main.js` | Falta medir en el celular |
 | App ligera | Menos de 150 kB de JavaScript | Automática |
 
-El video también aconseja lanzar las peticiones en paralelo. Aquí no aplica porque no hay ninguna.
+El video también aconseja lanzar las peticiones en paralelo. Aquí no aplica: solo existe la de buscar versiones.
 
 ## 2. Dificultar que clonen la app
 Fuente: https://www.instagram.com/p/DhWxjqcRG9c/

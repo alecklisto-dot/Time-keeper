@@ -24,6 +24,11 @@
 
         </activity>
 
+        <service
+            android:name=".RevisarVersion"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -38,6 +43,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 14+ lo exige para revisar versiones solo cuando hay red. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Se declara aquí porque la revisión diaria debe sobrevivir a un reinicio. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Android 13+: avisos a la hora exacta sin mandar a ajustes. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>

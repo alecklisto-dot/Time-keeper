@@ -1,10 +1,11 @@
 // Todo lo que toca el teléfono: guardar, avisos y respaldo.
 import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { esValido, planAvisos } from './logic.js';
+import { esMasNueva, esValido, planAvisos } from './logic.js';
 
 const nativo = Capacitor.isNativePlatform();
 const CLAVE = 'estado';
@@ -58,4 +59,16 @@ export async function exportar(estado, nombre) {
   }
   const { uri } = await Filesystem.writeFile({ path: nombre, data, directory: Directory.Cache, encoding: Encoding.UTF8 });
   await Share.share({ title: nombre, files: [uri] });
+}
+
+const REPO = 'alecklisto-dot/Time-keeper';
+export const DESCARGA = `https://github.com/${REPO}/releases/latest/download/time-keeper.apk`;
+
+// La revisión diaria con la app cerrada está en RevisarVersion.java.
+export async function buscarVersion() {
+  const actual = nativo ? (await App.getInfo()).version : '1.0.0';
+  const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`GitHub respondió ${r.status}`);
+  const { tag_name: etiqueta } = await r.json();
+  return { actual, nueva: esMasNueva(etiqueta, actual) ? etiqueta.replace(/^v/, '') : null };
 }

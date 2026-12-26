@@ -160,3 +160,10 @@ export function esValido(s) {
       && ['quick', 'timer', 'manual'].includes(e.type))
     && (s.timer === null || (ids.has(s.timer?.act) && Number.isFinite(s.timer.start) && esClave(s.timer.date) && esEntero(s.timer.goal, 1, 1440)));
 }
+
+// Compara por número: 1.0.10 va después de 1.0.9.
+export function esMasNueva(etiqueta, actual) {
+  const [a, b] = [etiqueta, actual].map((v) => v.replace(/^v/, '').split('.').map(Number));
+  const i = a.findIndex((n, j) => n !== b[j]);
+  return i >= 0 && a[i] > b[i];
+}

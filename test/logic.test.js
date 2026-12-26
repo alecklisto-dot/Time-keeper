@@ -132,6 +132,13 @@ test('el recordatorio suena solo si toca, falta y no ha pasado', () => {
   assert.equal(dias()[0], '2026-01-16');
 });
 
+test('solo avisa de versiones más nuevas', () => {
+  assert.ok(L.esMasNueva('v1.0.10', '1.0.9'));
+  assert.ok(L.esMasNueva('v1.1.0', '1.0.9'));
+  assert.ok(!L.esMasNueva('v1.0.9', '1.0.9'));
+  assert.ok(!L.esMasNueva('v1.0.2', '1.0.10'));
+});
+
 test('el respaldo se valida', () => {
   const s = reg(base(), 'Leer', MIE, 5);
   assert.ok(L.esValido(JSON.parse(JSON.stringify(s))));

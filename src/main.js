@@ -144,7 +144,10 @@ function dashboard() {
     <p class="nota">Tus datos viven solo en este teléfono. Guarda una copia de vez en cuando.</p>
     <div class="par"><button class="secundario" data-do="exportar">Exportar</button>
       <button class="secundario" data-do="importar">Importar</button>
-      <input type="file" id="archivo" hidden></div>`;
+      <input type="file" id="archivo" hidden></div>
+    <h2>Actualizaciones</h2>
+    <p class="nota">También se revisa una vez al día y te llega una notificación si hay versión nueva.</p>
+    <button class="secundario" data-do="actualizar">Buscar actualización</button>`;
 }
 
 const PANTALLAS = { hoy, calendario, dashboard };
@@ -325,6 +328,20 @@ const ACCIONES = {
     if (!/cancel/i.test(e.message)) avisar('No se pudo crear el respaldo.');
   }),
   importar: () => $('#archivo').click(),
+  actualizar: async () => {
+    avisar('Buscando...');
+    try {
+      await D.pedirPermisoAvisos();
+      const { actual, nueva } = await D.buscarVersion();
+      if (!nueva) return avisar(`Ya tienes la última versión (${actual}).`);
+      avisar('');
+      abrirHoja(`Hay una versión nueva: ${esc(nueva)}`, `<p>Tienes la ${esc(actual)}. Descárgala, abre el archivo e instálala encima. No desinstales esta: se borrarían tus datos.</p>
+        <a class="principal" href="${D.DESCARGA}" target="_blank">Descargar</a>
+        <button type="button" class="texto" data-hoja="cerrar">Ahora no</button>`);
+    } catch {
+      avisar('No se pudo revisar. Comprueba tu conexión e intenta de nuevo.');
+    }
+  },
 };
 
 vista.addEventListener('click', (e) => {
@@ -359,7 +376,7 @@ hoja.addEventListener('click', (e) => {
 // Va en document para correr después de los demás manejadores.
 document.addEventListener('click', S.nuevoToque, true);
 document.addEventListener('click', (e) => {
-  if (e.target.closest('button, [type=checkbox], [type=radio]')) S.sonarToque();
+  if (e.target.closest('button, a, [type=checkbox], [type=radio]')) S.sonarToque();
 });
 hoja.addEventListener('cancel', (e) => { if (accionHoja.obligatoria) e.preventDefault(); });
 

@@ -15,13 +15,13 @@ Una app de Android para dedicarle tiempo todos los días a lo que te importa. Le
 - **Recibir avisos** cuando el cronómetro llega a tu meta, y un recordatorio por actividad a la hora que elijas.
 - **Corregir lo de ayer** si se te olvidó registrarlo.
 
-No pide cuenta ni usa internet. Tus datos se quedan en tu teléfono y puedes exportar un respaldo cuando quieras.
+No pide cuenta. Solo usa internet para revisar en GitHub si hay una versión nueva. Tus datos se quedan en tu teléfono y puedes exportar un respaldo cuando quieras.
 
 ## Instalar
 
 1. Abre el enlace de descarga desde tu celular.
 2. Abre el archivo y acepta instalar desde el navegador. Android puede advertirte porque la app no viene de Play Store.
-3. Para actualizar, instala la versión nueva encima. **No desinstales la anterior:** se borrarían tus datos.
+3. Cuando salga una versión nueva te llega una notificación; también puedes buscarla desde Dashboard. Instálala encima. **No desinstales la anterior:** se borrarían tus datos.
 
 ## Conviene saber
 
