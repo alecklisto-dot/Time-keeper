@@ -24,4 +24,4 @@ Fuente: https://www.instagram.com/p/DhWxjqcRG9c/
 | No publicar mapas de código | `sourcemap: false` | Automática |
 | No filtrar secretos | La llave vive en `firma/`, que Git ignora, y en los secretos de GitHub | Automática |
 | Repositorio privado | Lo eliges al crearlo. Si es público, cualquiera lee el código y lo demás no lo impide | Manual |
-| Escudo BLA (`npx bla-agents harden .`) | **No aplicado.** Es código de terceros sin revisar que modifica el proyecto. El propio video dice que no frena a una IA insistente y que la app pesa más | Pendiente de decidir |
+| Escudo BLA (`npx bla-agents harden .`) | **No aplicado.** Es código de terceros sin revisar que modifica el proyecto. El propio video dice que no frena a una IA insistente y que la app pesa más | Descartado por el dueño (2026-12-26) |
