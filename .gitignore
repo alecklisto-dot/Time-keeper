@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+# Llave de firma: nunca se sube
+*.jks
+*.keystore
+keystore*
+firma/

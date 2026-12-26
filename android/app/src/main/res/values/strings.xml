@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Time Keeper</string>
+    <string name="title_activity_main">Time Keeper</string>
+    <string name="package_name">app.timekeeper.diario</string>
+    <string name="custom_url_scheme">app.timekeeper.diario</string>
+</resources>

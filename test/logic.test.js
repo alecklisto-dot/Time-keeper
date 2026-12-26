@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../src/logic.js';
+
+// 2026-01-14 es miércoles.
+const MIE = '2026-01-14';
+const base = (desde = '2026-01-01') => L.estadoInicial(desde);
+const act = (s, n) => s.activities.find((a) => a.name === n);
+const reg = (s, n, k, min) => L.registrar(s, act(s, n).id, k, min, 'manual');
+const a = (k, h, m = 0) => { const d = L.fecha(k); d.setHours(h, m); return d; };
+
+test('el miércoles de referencia da 50%', () => {
+  const s = reg(reg(base(), 'Inglés', MIE, 60), 'Leer', MIE, 10);
+  assert.equal(L.avanceDia(s, MIE), 0.5);
+});
+
+test('el tiempo extra suma horas pero no tapa otra actividad', () => {
+  const s = reg(base(), 'Inglés', MIE, 140);
+  assert.equal(L.pct(L.avanceDia(s, MIE)), 42);
+  assert.equal(L.minutosTotales(s, act(s, 'Inglés').id), 140);
+});
+
+test('la fecha es local también de noche y al cambiar de mes', () => {
+  assert.equal(L.clave(new Date(2026, 0, 14, 23, 59)), MIE);
+  assert.equal(L.mover('2026-02-28', 1), '2026-03-01');
+  assert.equal(L.lunesDe('2026-01-18'), '2026-01-12');
+});
+
+test('la racha ignora días que no tocan y el día de hoy pendiente', () => {
+  let s = base('2026-01-05');
+  for (const k of ['2026-01-05', '2026-01-07', '2026-01-09']) s = reg(s, 'Gym', k, 60);
+  assert.equal(L.racha(s, act(s, 'Gym'), '2026-01-11'), 3);
+  assert.equal(L.racha(s, act(s, 'Gym'), '2026-01-12'), 3);
+  assert.equal(L.racha(s, act(s, 'Gym'), '2026-01-13'), 0);
+});
+
+test('un día a medias corta la racha y completar ayer la recupera', () => {
+  let s = base('2026-01-12');
+  s = reg(reg(reg(s, 'Leer', '2026-01-12', 20), 'Leer', '2026-01-13', 10), 'Leer', MIE, 20);
+  assert.equal(L.racha(s, act(s, 'Leer'), MIE), 1);
+  s = reg(s, 'Leer', '2026-01-13', 10);
+  assert.equal(L.racha(s, act(s, 'Leer'), MIE), 3);
+});
+
+test('un día sin actividades es neutro', () => {
+  assert.equal(L.avanceDia(base(), '2025-12-31'), null);
+});
+
+test('cambiar meta o días no altera el pasado', () => {
+  let s = reg(base('2026-01-12'), 'Inglés', '2026-01-13', 60);
+  s = L.guardarActividad(s, { ...act(s, 'Inglés'), goal: 120, days: [3] }, MIE);
+  assert.equal(L.metaEn(act(s, 'Inglés'), '2026-01-13'), 60);
+  assert.equal(L.metaEn(act(s, 'Inglés'), MIE), 120);
+  assert.equal(L.metaEn(act(s, 'Inglés'), '2026-01-15'), 0);
+  assert.equal(L.racha(s, act(s, 'Inglés'), MIE), 1);
+  s = L.guardarActividad(s, { ...act(s, 'Inglés'), goal: 90, days: [3] }, MIE);
+  assert.equal(act(s, 'Inglés').versions.length, 2);
+});
+
+test('archivar conserva historial y la pausa no rompe la racha', () => {
+  let s = reg(base('2026-01-12'), 'Leer', '2026-01-12', 20);
+  s = L.archivar(s, act(s, 'Leer'), '2026-01-13');
+  assert.ok(L.archivada(act(s, 'Leer'), '2026-01-13'));
+  assert.equal(L.minutos(s, act(s, 'Leer').id, '2026-01-12'), 20);
+  s = L.guardarActividad(s, { ...act(s, 'Leer'), goal: 20, days: [0, 1, 2, 3, 4, 5, 6] }, '2026-01-20');
+  assert.equal(L.racha(s, act(s, 'Leer'), '2026-01-20'), 1);
+});
+
+test('solo hoy y ayer son editables', () => {
+  assert.deepEqual([MIE, '2026-01-13', '2026-01-12', '2026-01-15'].map((k) => L.editable(k, MIE)), [true, true, false, false]);
+});
+
+test('marcar añade lo que falta y desmarcar quita solo eso', () => {
+  let s = reg(base(), 'Inglés', MIE, 20);
+  s = L.marcar(s, act(s, 'Inglés'), MIE);
+  assert.equal(L.minutos(s, act(s, 'Inglés').id, MIE), 60);
+  s = L.desmarcar(s, act(s, 'Inglés'), MIE);
+  assert.equal(L.minutos(s, act(s, 'Inglés').id, MIE), 20);
+});
+
+test('la semana solo cuenta hasta hoy', () => {
+  const s = reg(base(), 'Inglés', '2026-01-12', 60);
+  assert.equal(L.avanceSemana(s, '2026-01-13', act(s, 'Inglés').id), 0.5);
+});
+
+test('el cronómetro guarda en el día en que empezó', () => {
+  let s = base();
+  s = L.iniciar(s, act(s, 'Inglés'), a(MIE, 23, 30));
+  s = L.detener(s, a('2026-01-15', 0, 50));
+  assert.equal(s.timer, null);
+  assert.deepEqual([s.entries[0].date, s.entries[0].min], [MIE, 80]);
+});
+
+test('se considera olvidado al doble de la meta', () => {
+  let s = base();
+  s = L.iniciar(s, act(s, 'Leer'), a(MIE, 10));
+  assert.equal(L.olvidado(s.timer, a(MIE, 10, 39)), false);
+  assert.equal(L.olvidado(s.timer, a(MIE, 10, 40)), true);
+});
+
+test('los avisos del cronómetro descuentan lo ya hecho', () => {
+  let s = reg(base(), 'Inglés', MIE, 40);
+  s = L.iniciar(s, act(s, 'Inglés'), a(MIE, 10));
+  assert.deepEqual(L.planAvisos(s, a(MIE, 10)).map((x) => x.at.getTime()), [a(MIE, 10, 20), a(MIE, 12)].map(Number));
+});
+
+test('el recordatorio suena solo si toca, falta y no ha pasado', () => {
+  let s = base();
+  s = L.guardarActividad(s, { ...act(s, 'Gym'), reminder: '18:00', goal: 60, days: [1, 3, 5] }, '2026-01-01');
+  const dias = () => L.planAvisos(s, a(MIE, 9)).map((x) => L.clave(x.at));
+  assert.deepEqual(dias().slice(0, 2), [MIE, '2026-01-16']);
+  assert.equal(L.clave(L.planAvisos(s, a(MIE, 19))[0].at), '2026-01-16');
+  s = reg(s, 'Gym', MIE, 60);
+  assert.equal(dias()[0], '2026-01-16');
+});
+
+test('el respaldo se valida', () => {
+  const s = reg(base(), 'Leer', MIE, 5);
+  assert.ok(L.esValido(JSON.parse(JSON.stringify(s))));
+  assert.ok(!L.esValido(null));
+  assert.ok(!L.esValido({ activities: [] }));
+  assert.ok(!L.esValido({ ...s, entries: [{ ...s.entries[0], act: 'otra' }] }));
+  assert.ok(!L.esValido({ ...s, entries: [{ ...s.entries[0], date: '2026-02-31' }] }));
+  assert.ok(!L.esValido({ ...s, activities: [{ ...s.activities[0], versions: [] }] }));
+  assert.throws(() => reg(base(), 'Leer', MIE, 0));
+});

@@ -1,0 +1,63 @@
+# Time Keeper: especificación
+
+Los puntos marcados con (supuesto) los propuso Claude en la entrevista y no fueron corregidos, pero tampoco confirmados uno por uno.
+
+## 1. Objetivo del proceso
+Registrar actividades diarias con una meta de tiempo cada una, y ver la constancia en un calendario y un dashboard.
+
+## 2. Usuario
+Una sola persona, en un celular Android. Sin cuentas ni nube: los datos viven en el teléfono.
+
+## 3. Flujo paso a paso
+1. Crear una actividad: nombre, meta en minutos, días de la semana, color y recordatorio opcional.
+2. Cada día, la pestaña Hoy muestra las actividades que tocan.
+3. Registrar de tres formas, que suman al mismo total del día (supuesto):
+   - Marcar rápido: completa la meta con un toque.
+   - Cronómetro: cuenta el tiempo real.
+   - Tiempo personalizado: minutos anotados a mano.
+4. Revisar el avance en Calendario y Dashboard.
+
+## 4. Inputs
+Actividades iniciales de ejemplo:
+- Inglés: 60 min, todos los días
+- Gym: 60 min, lunes, miércoles y viernes
+- Leer: 20 min, todos los días (supuesto)
+
+## 5. Outputs
+- **Hoy:** checklist con avance por actividad y porcentaje del día.
+- **Calendario:** cada día coloreado según su porcentaje; al tocarlo, detalle por actividad.
+- **Dashboard:** rachas por actividad, porcentaje de la semana y horas totales por actividad.
+
+## 6. Reglas principales
+- Porcentaje del día = minutos hechos / minutos meta. Cada actividad aporta como máximo su meta, así que el día no pasa de 100% (supuesto).
+- El tiempo extra sí suma a las horas totales (supuesto).
+- La racha cuenta días programados cumplidos al 100%. Los días que no tocan no la rompen; un día a medias sí (supuesto).
+- Solo se puede registrar o corregir hoy y ayer.
+- El cronómetro avisa al llegar a la meta y sigue contando hasta que se detiene.
+- Cada actividad puede tener su recordatorio, a la hora elegida; solo suena los días que toca y si falta completarla.
+
+## 7. Excepciones y casos límite
+- Cronómetro olvidado: al doble de la meta se detiene y pregunta cuánto se hizo de verdad (supuesto).
+- Cambiar la meta aplica desde hoy; los días pasados conservan su meta anterior.
+- Dejar una actividad la archiva: sale del checklist, conserva su historial y se puede reactivar.
+- Solo corre un cronómetro a la vez, y su tiempo cuenta para el día en que empezó, aunque cruce la medianoche (supuesto).
+- El cronómetro debe seguir bien con el celular bloqueado o la app cerrada.
+
+## 8. Criterios de calidad
+Ejemplo de referencia, un miércoles:
+
+| Actividad | Hecho | Meta |
+|---|---|---|
+| Inglés | 60 | 60 |
+| Gym | 0 | 60 |
+| Leer | 10 | 20 |
+
+Resultado: 50% (70 de 140 min), día a medio color.
+
+## 9. Riesgos o ambigüedades pendientes
+- Estilo: minimalista, un color por actividad, claro u oscuro según el celular (supuesto).
+- Pérdida del teléfono: se cubre con exportar e importar un respaldo en archivo (supuesto).
+- Algunos fabricantes de Android retrasan avisos para ahorrar batería.
+
+## 10. Siguiente acción
+Subir el repositorio a GitHub e instalar el APK. Ver README.md y VERIFICACION.md.

@@ -1,0 +1,9 @@
+{
+  "appId": "app.timekeeper.diario",
+  "appName": "Time Keeper",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_aviso", "iconColor": "#257DE0" },
+    "SystemBars": { "initialViewportFitValueHint": "cover" }
+  }
+}
