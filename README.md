@@ -47,6 +47,7 @@ Requiere Node 24.
 
 - `src/logic.js`: reglas, sin pantalla ni Android.
 - `src/device.js`: guardado, avisos y respaldo.
+- `src/sonidos.js`: sonidos (los archivos están en `src/sonidos`).
 - `src/main.js` y `src/style.css`: pantallas.
 
 ## Límites conocidos

@@ -35,6 +35,7 @@ Actividades iniciales de ejemplo:
 - Solo se puede registrar o corregir hoy y ayer.
 - El cronómetro avisa al llegar a la meta y sigue contando hasta que se detiene.
 - Cada actividad puede tener su recordatorio, a la hora elegida; solo suena los días que toca y si falta completarla.
+- Sonidos cortos de marimba al marcar, iniciar el cronómetro, guardar tiempo y completar el día. Se apagan en Dashboard.
 
 ## 7. Excepciones y casos límite
 - Cronómetro olvidado: al doble de la meta se detiene y pregunta cuánto se hizo de verdad (supuesto).

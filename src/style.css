@@ -118,6 +118,8 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--suave); 
 input:focus-visible + span { outline: 3px solid var(--c1); outline-offset: 3px; }
 .chips button { flex: 1; border: 1.5px solid var(--linea); border-radius: 10px; font-weight: 550; }
 .registros li { display: flex; align-items: center; gap: .5rem; } .registros span { flex: 1; }
+.ajuste { display: flex; justify-content: space-between; align-items: center; min-height: 48px; margin-top: 2rem; color: var(--tinta); font-size: 1.1rem; font-weight: 650; }
+.ajuste input { width: 26px; height: 26px; accent-color: var(--c1); }
 .error { color: var(--error); font-weight: 550; } .error:empty { display: none; }
 #aviso { position: fixed; left: 1.25rem; right: 1.25rem; bottom: calc(env(safe-area-inset-bottom) + 76px); max-width: 31.5rem; margin: auto; padding: .8rem 1rem; border-radius: 12px; background: var(--tinta); color: var(--plano); }
 #aviso:empty { display: none; }

@@ -3,6 +3,7 @@ import './style.css';
 import { App } from '@capacitor/app';
 import * as L from './logic.js';
 import * as D from './device.js';
+import * as S from './sonidos.js';
 
 const $ = (sel) => document.querySelector(sel);
 const vista = $('#vista');
@@ -42,9 +43,11 @@ function avisar(texto) {
   avisar.t = setTimeout(() => { a.textContent = ''; }, 4000);
 }
 
-function cambiar(nuevo) {
+function cambiar(nuevo, sonido) {
+  const antes = L.avanceDia(s, hoyK());
   s = nuevo;
   pintar();
+  if (sonido) S.sonar(antes < 1 && L.avanceDia(s, hoyK()) === 1 ? 'dia-completo' : sonido);
   D.guardar(s).catch(() => avisar('No se pudo guardar. Revisa el espacio libre del teléfono.'));
   D.sincronizarAvisos(s);
 }
@@ -136,6 +139,7 @@ function dashboard() {
     <h2>Por actividad</h2>
     ${activas.length ? `<table><thead><tr><th scope="col">Actividad</th><th scope="col">Racha</th><th scope="col">Semana</th><th scope="col">Total</th></tr></thead><tbody>${activas.map(fila).join('')}</tbody></table>` : '<p class="vacio">Agrega una actividad desde Hoy para ver tu avance.</p>'}
     ${viejas.length ? `<h2>Archivadas</h2><ul class="lista-filas">${viejas.map((a) => `<li class="fila-dia"><i class="punto c${a.color}"></i><b>${esc(a.name)}</b><small>${horas(L.minutosTotales(s, a.id))}</small><button class="texto" data-do="editar" data-id="${a.id}">Reactivar</button></li>`).join('')}</ul>` : ''}
+    <label class="ajuste">Sonidos<input type="checkbox" id="sonidos" ${S.silencio ? '' : 'checked'}></label>
     <h2>Respaldo</h2>
     <p class="nota">Tus datos viven solo en este teléfono. Guarda una copia de vez en cuando.</p>
     <div class="par"><button class="secundario" data-do="exportar">Exportar</button>
@@ -173,10 +177,10 @@ function hojaTiempo(a, k) {
     borrar: (b) => { cambiar(L.borrarRegistro(s, b.dataset.id)); hojaTiempo(a, k); },
     agregar: () => {
       if (!L.editable(k, hoyK())) return error('Este día ya no se puede corregir.');
-      try { cambiar(L.registrar(s, a.id, k, Number(hoja.querySelector('[name=min]').value), 'manual')); } catch (e) { return error(e.message); }
+      try { cambiar(L.registrar(s, a.id, k, Number(hoja.querySelector('[name=min]').value), 'manual'), 'guardar'); } catch (e) { return error(e.message); }
       hoja.close();
     },
-    completar: () => { if (L.editable(k, hoyK())) cambiar(L.marcar(s, a, k)); hoja.close(); },
+    completar: () => { if (L.editable(k, hoyK())) cambiar(L.marcar(s, a, k), 'marcar'); hoja.close(); },
     editar: () => hojaActividad(a),
   });
 }
@@ -227,7 +231,7 @@ function hojaOlvidado() {
     <button type="button" class="texto" data-hoja="descartar">No guardar nada</button>`, {
     obligatoria: true,
     guardar: () => {
-      try { cambiar(L.registrar({ ...s, timer: null }, act, date, Number(hoja.querySelector('[name=min]').value), 'timer')); } catch (e) { return error(e.message); }
+      try { cambiar(L.registrar({ ...s, timer: null }, act, date, Number(hoja.querySelector('[name=min]').value), 'timer'), 'guardar'); } catch (e) { return error(e.message); }
       hoja.close();
     },
     descartar: () => { cambiar({ ...s, timer: null }); hoja.close(); },
@@ -246,23 +250,24 @@ const ACCIONES = {
     const k = hoyK();
     if (s.timer?.act === id && s.timer.date === k) {
       if (L.olvidado(s.timer, ahora())) return hojaOlvidado();
-      return cambiar(L.marcarCorriendo(s, a, ahora()));
+      return cambiar(L.marcarCorriendo(s, a, ahora()), 'marcar');
     }
-    if (L.minutos(s, id, k) < L.metaEn(a, k)) return cambiar(L.marcar(s, a, k));
+    if (L.minutos(s, id, k) < L.metaEn(a, k)) return cambiar(L.marcar(s, a, k), 'marcar');
     if (s.entries.some((e) => e.act === id && e.date === k && e.type === 'quick')) return cambiar(L.desmarcar(s, a, k));
     hojaTiempo(a, k);
   },
   abrir: ({ id, k }) => hojaTiempo(actividad(id), k ?? hoyK()),
   iniciar: async ({ id }) => {
     if (s.timer) return avisar(`Primero detén el cronómetro de ${actividad(s.timer.act).name}.`);
-    cambiar(L.iniciar(s, actividad(id), ahora()));
+    cambiar(L.iniciar(s, actividad(id), ahora()), 'iniciar');
     await permisoYAvisos();
   },
   detener: () => {
     if (L.olvidado(s.timer, ahora())) return hojaOlvidado();
-    const antes = s.entries.length;
-    cambiar(L.detener(s, ahora()));
-    avisar(s.entries.length > antes ? `Guardado: ${s.entries.at(-1).min} min.` : 'Fue menos de un minuto, no se guardó.');
+    const nuevo = L.detener(s, ahora());
+    const guardado = nuevo.entries.length > s.entries.length;
+    cambiar(nuevo, guardado && 'guardar');
+    avisar(guardado ? `Guardado: ${s.entries.at(-1).min} min.` : 'Fue menos de un minuto, no se guardó.');
   },
   nueva: () => hojaActividad(),
   editar: ({ id }) => hojaActividad(actividad(id)),
@@ -284,6 +289,7 @@ vista.addEventListener('click', (e) => {
   if (b) ACCIONES[b.dataset.do](b.dataset);
 });
 vista.addEventListener('change', async (e) => {
+  if (e.target.id === 'sonidos') { S.silenciar(!e.target.checked); S.sonar('marcar'); return; }
   if (e.target.id !== 'archivo' || !e.target.files[0]) return;
   let nuevo;
   try { nuevo = JSON.parse(await e.target.files[0].text()); } catch { /* se avisa abajo */ }
@@ -338,5 +344,6 @@ if (!estado) D.guardar(s);
 if (danado) avisar('Tus datos estaban dañados. Guardé una copia aparte; importa tu último respaldo.');
 revisarTimer();
 setInterval(tic, 1000);
-// Después de pintar: los avisos nunca retrasan la primera pantalla.
+// Después de pintar: los avisos y sonidos nunca retrasan la primera pantalla.
 setTimeout(() => D.sincronizarAvisos(s));
+setTimeout(() => S.preparar().catch((e) => console.error('Sin sonidos', e)));
