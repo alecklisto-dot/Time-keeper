@@ -6,6 +6,7 @@ const CLAVE = 'silencio';
 const pistas = {};
 let ctx;
 let sonando = 0;
+let yaSono = false;
 export let silencio = false;
 
 export async function preparar() {
@@ -22,6 +23,7 @@ export function silenciar(valor) {
 }
 
 export function sonar(nombre) {
+  yaSono = true;
   if (silencio || !pistas[nombre]) return;
   const fuente = new AudioBufferSourceNode(ctx, { buffer: pistas[nombre] });
   const volumen = new GainNode(ctx, { gain: 0.6 });
@@ -32,3 +34,7 @@ export function sonar(nombre) {
   ctx.resume();
   fuente.start();
 }
+
+// El toque genérico solo suena si esa pulsación no disparó ya otro sonido.
+export const nuevoToque = () => { yaSono = false; };
+export const sonarToque = () => { if (!yaSono) sonar('toque'); };

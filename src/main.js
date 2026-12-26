@@ -302,6 +302,7 @@ vista.addEventListener('change', async (e) => {
 });
 $('nav').addEventListener('click', (e) => {
   if (!e.target.dataset.tab) return;
+  if (tab !== e.target.dataset.tab) S.sonar('pestana');
   tab = e.target.dataset.tab;
   diaCal = hoyK();
   pintar();
@@ -314,6 +315,11 @@ hoja.addEventListener('click', (e) => {
   e.preventDefault();
   if (b.dataset.hoja === 'cerrar') hoja.close();
   else accionHoja[b.dataset.hoja](b);
+});
+// Va en document para correr después de los demás manejadores.
+document.addEventListener('click', S.nuevoToque, true);
+document.addEventListener('click', (e) => {
+  if (e.target.closest('button, [type=checkbox], [type=radio]')) S.sonarToque();
 });
 hoja.addEventListener('cancel', (e) => { if (accionHoja.obligatoria) e.preventDefault(); });
 
