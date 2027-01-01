@@ -46,7 +46,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .barra-dia span:only-child { border-radius: 14px; }
 .barra-dia i { display: block; height: 100%; background: var(--c); }
 
-.timer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: var(--papel); border-left: 6px solid var(--c); border-radius: 6px; padding: .75rem 1rem; margin-bottom: 1rem; }
+.timer { display: grid; gap: .75rem; background: var(--papel); border-left: 6px solid var(--c); border-radius: 6px; padding: .75rem 1rem; margin-bottom: 1rem; }
 .timer span { display: block; color: var(--suave); }
 .timer strong { font-size: 2.25rem; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
 .timer button { background: var(--tinta); color: var(--plano); border-radius: 12px; padding: .5rem 1rem; font-weight: 600; }
