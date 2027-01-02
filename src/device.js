@@ -5,7 +5,7 @@ import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { esMasNueva, esValido, planAvisos, resumenDias } from './logic.js';
+import { completar, esMasNueva, esValido, planAvisos, resumenDias, resumenTareas } from './logic.js';
 
 const Actualizar = registerPlugin('Actualizar');
 export const nativo = Capacitor.isNativePlatform();
@@ -16,7 +16,7 @@ export async function cargar() {
   if (value === null) return { estado: null };
   try {
     const estado = JSON.parse(value);
-    if (esValido(estado)) return { estado };
+    if (esValido(estado)) return { estado: completar(estado) };
   } catch { /* se aparta abajo */ }
   await Preferences.set({ key: `${CLAVE}-danado-${Date.now()}`, value });
   return { estado: null, danado: true };
@@ -25,7 +25,7 @@ export async function cargar() {
 export const guardar = (estado) => Preferences.set({ key: CLAVE, value: JSON.stringify(estado) });
 
 // Lo lee CompartirResumen.java. Si falla no importa: se vuelve a escribir en el próximo cambio.
-export const compartir = (estado) => Preferences.set({ key: 'resumen', value: JSON.stringify({ dias: resumenDias(estado, new Date()) }) })
+export const compartir = (estado) => Preferences.set({ key: 'resumen', value: JSON.stringify({ dias: resumenDias(estado, new Date()), tareas: resumenTareas(estado, new Date()) }) })
   .catch((e) => console.error('No se pudo compartir el resumen', e));
 
 export async function pedirPermisoAvisos() {
@@ -39,7 +39,7 @@ export function sincronizarAvisos(estado) {
   if (!nativo) return cola;
   cola = cola.then(async () => {
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
-    await LocalNotifications.createChannel({ id: 'avisos', name: 'Cronómetro y recordatorios', importance: 4, vibration: true });
+    await LocalNotifications.createChannel({ id: 'avisos', name: 'Cronómetro, recordatorios y entregas', importance: 4, vibration: true });
     const { notifications } = await LocalNotifications.getPending();
     if (notifications.length) await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
     const nuevos = planAvisos(estado, new Date());

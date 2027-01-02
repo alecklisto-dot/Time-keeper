@@ -6,3 +6,5 @@ dist/
 *.keystore
 keystore*
 firma/
+# Originales de Nano: pesan y son solo material de trabajo
+nano-originales/

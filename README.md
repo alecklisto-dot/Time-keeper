@@ -11,6 +11,7 @@ Una app de Android para dedicarle tiempo todos los días a lo que te importa. Le
 - **Registrar como te acomode:** marca la actividad con un toque, usa el cronómetro o anota los minutos a mano.
 - **Elegir los días de cada actividad.** Si el gym solo toca lunes, miércoles y viernes, el martes no te rompe la racha.
 - **Ver tu mes de un vistazo.** Cada día se colorea según cuánto cumpliste, y al tocarlo ves el detalle.
+- **Llevar tus tareas de la semana** por grupos y códigos de color, con partes, fecha de entrega y aviso 3 días y 1 día antes. Lo que no terminas pasa solo a la semana siguiente.
 - **Seguir tus rachas,** tu avance de la semana y las horas que llevas en cada actividad.
 - **Recibir avisos** cuando el cronómetro llega a tu meta, y un recordatorio por actividad a la hora que elijas.
 - **Corregir lo de ayer** si se te olvidó registrarlo.

@@ -33,6 +33,7 @@ const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${icono[n]}</svg
 let s;
 let tab = 'hoy';
 let diaCal = hoyK();
+let hojaDom = L.domingoDe(hoyK());
 let ultimoDia = hoyK();
 let accionHoja = {};
 
@@ -58,7 +59,7 @@ const actividad = (id) => s.activities.find((a) => a.id === id);
 const barraDia = (filas) => {
   const conMeta = filas.filter((f) => f.meta);
   return `<div class="barra-dia" aria-hidden="true">${conMeta.map((f) => `
-    <span style="flex:${f.meta}"><i class="c${f.a.color}" data-mide="${f.a.id}" style="width:${Math.min(100, f.hecho / f.meta * 100)}%"></i></span>`).join('')}</div>`;
+    <span style="flex:${f.meta}"><i class="c${f.a.color}" data-mide="${f.a.id}" style="transform:scaleX(${Math.min(1, f.hecho / f.meta)})"></i></span>`).join('')}</div>`;
 };
 
 function filaHoy({ a, meta, hecho }) {
@@ -81,14 +82,98 @@ function panelTimer() {
   </section>`;
 }
 
+// ---------- Nano ----------
+const caras = import.meta.glob('./nano/*.webp', { eager: true, query: '?url', import: 'default' });
+const FRASES = {
+  inicio: ['Sin actividades no hay nada que optimizar. Crea la primera.'],
+  serena: ['Empieza por la más corta. Es lo más eficiente.', 'Un poco cada día rinde más que mucho de golpe.', 'Elegir cuesta tiempo. Empieza por cualquiera.', 'Antes solo contaba los resultados. Ahora también cuento que lo intentes.'],
+  cronometro: ['El tiempo ya corre. Una sola cosa a la vez.', 'Concéntrate. Yo vigilo el reloj.', 'No mires la pantalla. Aquí sigo.'],
+  alerta: ['Tienes algo que no puede esperar. Hazlo primero.', 'Empieza por lo que aprieta. Después, lo demás.', 'Posponerlo es lo menos eficiente que puedes hacer hoy.'],
+  sonrisa: ['Todo cumplido. Esto que siento… supongo que es alegría.', 'Lo lograste. No hacía falta que sonriera, pero aquí estoy.', 'Día completo. Estoy orgullosa. Es un dato, no un cumplido.'],
+  apenada: ['Descansar también es útil. Me costó aceptarlo.', 'Hoy no hay nada que medir. Podemos… solo estar.'],
+};
+let conNano = localStorage.getItem('sin-nano') !== '1';
+// Cambia cada día y con cada toque.
+let frase = Math.floor(Date.now() / 864e5);
+const fraseNano = () => { const f = FRASES[L.casoNano(s, hoyK())]; return f[frase % f.length]; };
+function nano() {
+  if (!conNano) return '';
+  const caso = L.casoNano(s, hoyK());
+  return `<button class="nano" data-do="nano"><img src="${caras[`./nano/${caso === 'inicio' ? 'serena' : caso}.webp`]}" alt="Nano:" width="96" height="96" decoding="sync"><span aria-live="polite">${fraseNano()}</span></button>`;
+}
+
 function hoy() {
   const k = hoyK();
   const filas = L.detalleDia(s, k).filter((f) => f.meta);
   return `<header class="dia"><h1>${formato(k, { weekday: 'long' })} ${L.fecha(k).getDate()}</h1>${filas.length ? `<p><strong>${porcentaje(L.avanceDia(s, k))}</strong> del día</p>` : ''}</header>
     ${filas.length ? barraDia(filas) : ''}
     ${panelTimer()}
+    ${nano()}
     ${filas.length ? `<ul class="lista-filas">${filas.map(filaHoy).join('')}</ul>` : `<p class="vacio">${s.activities.length ? 'Hoy no te toca ninguna actividad. Agrega una o disfruta el descanso.' : 'Aún no tienes actividades. Crea la primera: ponle nombre, cuántos minutos al día y qué días te toca.'}</p>`}
-    <button class="principal" data-do="nueva">Nueva actividad</button>`;
+    <button class="principal" data-do="nueva">Nueva actividad</button>
+    ${tareasDeHoy()}`;
+}
+
+// ---------- Tareas ----------
+const corta = (k) => `${L.fecha(k).getDate()}/${L.fecha(k).getMonth() + 1}`;
+const grupoDe = (c) => s.groups.find((g) => g.id === c.group);
+const codigo = (id) => s.codes.find((c) => c.id === id);
+const colorDe = (c) => c ? grupoDe(c).color : 0;
+const diasHasta = (k) => Math.round((L.fecha(k) - L.fecha(hoyK())) / 864e5);
+function textoFecha(t, hecha) {
+  const dia = `${L.fecha(t.due).toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '')} ${corta(t.due)}`;
+  const n = diasHasta(t.due);
+  if (hecha) return dia;
+  if (n < 0) return `<span class="vencida">venció el ${dia}</span>`;
+  return n === 0 ? 'vence hoy' : n === 1 ? 'vence mañana' : dia;
+}
+const SIGNO = { urgente: ['*', 'Urgente'], espera: ['-', 'En espera'] };
+const signo = ([x, nombre]) => `<span class="signo" role="img" aria-label="${nombre}" title="${nombre}">${x}</span>`;
+
+// fija: hoja de otra semana, solo para consultar.
+function filaTarea({ t, hecha, migrada, partes }, { fija = false, conCodigo = false } = {}) {
+  const c = codigo(t.code);
+  const marca = (id, lista, texto, accion) => fija ? `<span class="caja${lista ? ' llena' : ''}" role="img" aria-label="${lista ? 'Hecha' : 'Sin hacer'}"></span>`
+    : `<button class="check chico" data-do="${accion}" data-id="${id}" data-tarea="${t.id}" aria-pressed="${lista}" aria-label="Marcar ${esc(texto)} como hecha">${lista ? svg('ok') : ''}</button>`;
+  const notas = [conCodigo && c && `[${esc(c.code)}]`, t.due && textoFecha(t, hecha || fija), t.mark === 'espera' && !hecha && 'en espera', migrada && t.created < hojaDom && !conCodigo && `desde el ${corta(t.created)}`].filter(Boolean);
+  const dentro = `<b>${hecha ? '' : `${migrada && !conCodigo ? signo(['→', 'Migrada']) : ''}${SIGNO[t.mark] ? signo(SIGNO[t.mark]) : ''}`}<span>${esc(t.text)}</span></b>${notas.length ? `<small>${notas.join(', ')}</small>` : ''}`;
+  return `<li class="tarea c${colorDe(c)}${hecha ? ' hecha' : ''}${t.mark === 'espera' ? ' espera' : ''}">
+    <div>${marca(t.id, hecha, t.text, 'tarea')}${fija ? `<div class="nombre">${dentro}</div>` : `<button class="nombre" data-do="editarTarea" data-id="${t.id}">${dentro}</button>`}</div>
+    ${partes.length ? `<ul>${partes.map(({ p, hecha: lista }) => `<li class="${lista ? 'hecha' : ''}">${marca(p.id, lista, p.text, 'parte')}<span>${esc(p.text)}</span></li>`).join('')}</ul>` : ''}
+  </li>`;
+}
+
+function tareasDeHoy() {
+  const k = hoyK();
+  const ts = L.tareasHoy(s, k);
+  return ts.length ? `<h2>Tareas</h2><ul>${ts.map((t) => filaTarea({ t, hecha: !!t.done, migrada: false, partes: t.parts.map((p) => ({ p, hecha: !!p.done })) }, { conCodigo: true })).join('')}</ul>` : '';
+}
+
+function tareas() {
+  const actual = L.domingoDe(hoyK());
+  const fija = hojaDom !== actual;
+  const filas = L.hojaSemana(s, hojaDom, hoyK());
+  const primera = s.tasks.reduce((m, t) => t.created < m ? t.created : m, actual);
+  const lista = (fs) => fs.length ? `<ul>${fs.map((f) => filaTarea(f, { fija })).join('')}</ul>` : '';
+  const seccion = (c) => {
+    const fs = filas.filter((f) => f.t.code === c.id);
+    if (!fs.length && (fija || c.archived)) return '';
+    return `<section class="codigo"><header><h3>${esc(c.name)} <span>[${esc(c.code)}]</span></h3>${fija || c.archived ? '' : `<button class="icono" data-do="nuevaTarea" data-id="${c.id}" aria-label="Nueva tarea de ${esc(c.name)}">${svg('mas')}</button>`}</header>${lista(fs)}</section>`;
+  };
+  const grupos = s.groups.map((g) => {
+    const dentro = s.codes.filter((c) => c.group === g.id).map(seccion).join('');
+    return dentro && `<section class="grupo c${g.color}"><h2>${esc(g.name)}</h2>${dentro}</section>`;
+  }).join('');
+  const sueltas = filas.filter((f) => !f.t.code);
+  const nada = fija ? 'No había tareas en esta semana.' : s.codes.length ? '' : 'Aún no tienes códigos. Crea el primero, por ejemplo Mate para Matemáticas, y ponlo en un grupo con su color.';
+  return `<header class="mes"><div><h1>${corta(hojaDom)} a ${corta(L.mover(hojaDom, 6))}</h1><p>${filas.length ? `${filas.filter((f) => f.hecha).length} de ${filas.length} hechas` : fija ? 'Semana anterior' : 'Esta semana'}</p></div>
+      <button class="icono" data-do="semana" data-n="-7" aria-label="Semana anterior" ${hojaDom <= L.domingoDe(primera) ? 'disabled' : ''}>${svg('izq')}</button>
+      <button class="icono" data-do="semana" data-n="7" aria-label="Semana siguiente" ${fija ? '' : 'disabled'}>${svg('der')}</button>
+    </header>
+    ${fija ? '<p class="nota">Así quedó esa semana. Lo pendiente está en la hoja actual.</p>' : '<button class="principal" data-do="nuevaTarea">Nueva tarea</button>'}
+    ${grupos}${sueltas.length ? `<section class="grupo c0"><h2>Sin código</h2>${lista(sueltas)}</section>` : ''}
+    ${nada && !filas.length ? `<p class="vacio">${nada}</p>` : ''}
+    ${fija ? '' : `<button class="secundario separado" data-do="${s.codes.length ? 'codigos' : 'nuevoCodigo'}">${s.codes.length ? 'Grupos y códigos' : 'Crear código'}</button>`}`;
 }
 
 const nivel = (r) => r === null ? 'nada' : r === 0 ? 'n0' : r < 0.5 ? 'n1' : r < 1 ? 'n2' : 'n3';
@@ -135,12 +220,15 @@ function dashboard() {
   return `<header class="dia"><h1>Esta semana</h1><p><strong>${porcentaje(L.avanceSemana(s, h))}</strong></p></header>
     <ol class="barras">${L.diasSemana(h).map((k, i) => {
     const r = k > h ? null : L.avanceDia(s, k);
-    return `<li aria-label="${DIAS[i][2]}: ${k > h ? 'pendiente' : porcentaje(r)}"><small>${r === null ? '' : `${L.pct(r)}%`}</small><span><i data-mide="${k}" style="height:${r === null ? 0 : r * 100}%"></i></span>${DIAS[i][1]}</li>`;
+    return `<li aria-label="${DIAS[i][2]}: ${k > h ? 'pendiente' : porcentaje(r)}"><small>${r === null ? '' : `${L.pct(r)}%`}</small><span><i data-mide="${k}" style="transform:translateY(${100 - (r ?? 0) * 100}%)"></i></span>${DIAS[i][1]}</li>`;
   }).join('')}</ol>
     <h2>Por actividad</h2>
     ${activas.length ? `<table><thead><tr><th scope="col">Actividad</th><th scope="col">Racha</th><th scope="col">Semana</th><th scope="col">Total</th></tr></thead><tbody>${activas.map(fila).join('')}</tbody></table>` : '<p class="vacio">Agrega una actividad desde Hoy para ver tu avance.</p>'}
     ${viejas.length ? `<h2>Archivadas</h2><ul class="lista-filas">${viejas.map((a) => `<li class="fila-dia"><i class="punto c${a.color}"></i><b>${esc(a.name)}</b><small>${horas(L.minutosTotales(s, a.id))}</small><button class="texto" data-do="editar" data-id="${a.id}">Reactivar</button></li>`).join('')}</ul>` : ''}
-    <label class="ajuste">Sonidos<input type="checkbox" id="sonidos" ${S.silencio ? '' : 'checked'}></label>
+    <label class="ajuste">Sonidos<input type="checkbox" role="switch" id="sonidos" ${S.silencio ? '' : 'checked'}></label>
+    <label class="ajuste">Mostrar a Nano<input type="checkbox" role="switch" id="con-nano" ${conNano ? 'checked' : ''}></label>
+    <label class="ajuste">Hora del aviso de entregas<input type="time" id="hora-tareas" value="${s.taskHour}"></label>
+    <p class="nota">Te avisa 3 días y 1 día antes de cada fecha.</p>
     <h2>Respaldo</h2>
     <p class="nota">Tus datos viven solo en este teléfono. Guarda una copia de vez en cuando.</p>
     <div class="par"><button class="secundario" data-do="exportar">Exportar</button>
@@ -151,7 +239,7 @@ function dashboard() {
     <button class="secundario" data-do="actualizar">Buscar actualización</button>`;
 }
 
-const PANTALLAS = { hoy, calendario, dashboard };
+const PANTALLAS = { hoy, tareas, calendario, dashboard };
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 function animar(el, desde, duration) {
   if (el && !sinMovimiento.matches) el.animate([desde, {}], { duration, easing: 'cubic-bezier(.2, .7, .3, 1)' });
@@ -160,12 +248,14 @@ const entrar = (el, dx) => animar(el, { opacity: 0, transform: `translateX(${dx}
 
 function pintar() {
   // Cada cambio repinta todo: recordar lo anterior permite animar solo lo que cambió.
-  const medidas = new Map([...vista.querySelectorAll('[data-mide]')].map((el) => [el.dataset.mide, el.style.cssText]));
+  const medidas = new Map([...vista.querySelectorAll('[data-mide]')].map((el) => [el.dataset.mide, el.style.transform]));
   const sinMarcar = new Set([...vista.querySelectorAll('.check[aria-pressed=false]')].map((el) => el.dataset.id));
+  const cara = $('.nano img')?.src;
   vista.innerHTML = PANTALLAS[tab]();
+  if (cara && cara !== $('.nano img')?.src) entrar($('.nano'), 0);
   vista.querySelectorAll('[data-mide]').forEach((el) => {
     const antes = medidas.get(el.dataset.mide);
-    if (antes && antes !== el.style.cssText) animar(el, { [el.style[0]]: antes.match(/[\d.]+%/)[0] }, 400);
+    if (antes && antes !== el.style.transform) animar(el, { transform: antes }, 400);
   });
   vista.querySelectorAll('.check[aria-pressed=true]').forEach((el) => {
     if (sinMarcar.has(el.dataset.id)) animar(el, { transform: 'scale(.6)' }, 250);
@@ -173,16 +263,33 @@ function pintar() {
   document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
 }
 
+// El borde de adelante sale primero y el de atrás lo alcanza.
+function moverMarca(animada) {
+  const nav = $('nav');
+  const marca = $('nav i');
+  const b = $('nav [aria-current=page]');
+  const caja = (x, w) => `translateX(${x}px) scaleX(${w / nav.offsetWidth})`;
+  const [x, w] = [b.offsetLeft, b.offsetWidth];
+  const [x0, w0] = moverMarca.antes ?? [x, w];
+  moverMarca.antes = [x, w];
+  marca.style.transform = caja(x, w);
+  if (!animada || sinMovimiento.matches) return;
+  const izq = Math.min(x, x0);
+  marca.animate([{ transform: caja(x0, w0), easing: 'ease-out' }, { transform: caja(izq, Math.max(x + w, x0 + w0) - izq), offset: 0.4, easing: 'ease-in-out' }, { transform: caja(x, w) }], 300);
+}
+
 function irA(nueva) {
   const orden = Object.keys(PANTALLAS);
   const lado = Math.sign(orden.indexOf(nueva) - orden.indexOf(tab));
   tab = nueva;
   diaCal = hoyK();
+  hojaDom = L.domingoDe(diaCal);
   pintar();
   scrollTo(0, 0);
   if (!lado) return;
+  moverMarca(true);
   entrar(vista, lado * 20);
-  vista.querySelectorAll('.barras i').forEach((el) => animar(el, { height: 0 }, 400));
+  vista.querySelectorAll('.barras i').forEach((el) => animar(el, { transform: 'translateY(100%)' }, 400));
 }
 
 // ---------- Hojas ----------
@@ -199,7 +306,7 @@ function hojaTiempo(a, k) {
   const TIPO = { quick: 'Marcada como hecha', timer: 'Cronómetro', manual: 'Anotado a mano' };
   const regs = s.entries.filter((e) => e.act === a.id && e.date === k);
   abrirHoja(esc(a.name), `<p class="nota">${largo(k)}: ${L.minutos(s, a.id, k)} de ${L.metaEn(a, k)} min</p>
-    ${regs.length ? `<ul class="registros">${regs.map((e) => `<li><span>${TIPO[e.type]}</span><b>${e.min} min</b><button type="button" class="texto" data-hoja="borrar" data-id="${e.id}" aria-label="Borrar registro de ${e.min} min">Borrar</button></li>`).join('')}</ul>` : ''}
+    ${regs.length ? `<ul class="registros">${regs.map((e) => `<li><span>${TIPO[e.type]}</span><b>${e.min} min</b><button type="button" class="texto" data-hoja="borrar" data-mantener data-id="${e.id}" aria-label="Borrar registro de ${e.min} min">Borrar</button></li>`).join('')}</ul>` : ''}
     ${campoMinutos()}
     <div class="chips">${[10, 15, 30, 60].map((n) => `<button type="button" data-hoja="poner" data-n="${n}">${n} min</button>`).join('')}</div>
     <button class="principal" data-hoja="agregar">Agregar tiempo</button>
@@ -227,7 +334,7 @@ function hojaActividad(a) {
     <label>Nombre<input name="nombre" maxlength="40" autocomplete="off" value="${esc(a?.name ?? '')}"></label>
     <label>Meta diaria en minutos<input name="min" type="number" inputmode="numeric" min="1" max="1440" value="${v?.goal ?? 30}"></label>
     <fieldset><legend>Días</legend><div class="dias">${DIAS.map(([d, l, n]) => `<label><input type="checkbox" name="dia" value="${d}" aria-label="${n}" ${dias.includes(d) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
-    <fieldset><legend>Color</legend><div class="colores">${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => `<label><input type="radio" name="color" value="${c}" aria-label="Color ${c}" ${c === color ? 'checked' : ''}><span class="c${c}"></span></label>`).join('')}</div></fieldset>
+    ${COLORES(color)}
     <label>Recordatorio (opcional)<input name="hora" type="time" value="${a?.reminder ?? ''}"></label>
     ${a && !vieja ? '<p class="nota">Los cambios de meta y de días cuentan desde hoy. Lo anterior no se mueve.</p>' : ''}
     <p class="error" role="alert"></p>
@@ -270,9 +377,115 @@ function hojaEliminar(a) {
   const total = L.minutosTotales(s, a.id);
   abrirHoja(`¿Eliminar ${esc(a.name)}?`, `<p>${total ? `Se elimina también su historial (${horas(total)}) y cambian los porcentajes de los días en que la hiciste.` : 'Todavía no tiene tiempo registrado.'} No se puede deshacer.</p>
     ${total && !L.archivada(a, hoyK()) ? '<p class="nota">Si solo quieres dejar de hacerla, archívala y conservas tu historial.</p>' : ''}
-    <button class="principal borrar" data-hoja="si">Eliminar actividad</button>
+    <button class="principal borrar" data-hoja="si" data-mantener>Mantén presionado para eliminar</button>
     <button type="button" class="texto" data-hoja="cerrar">Cancelar</button>`, {
     si: () => { hoja.close(); cambiar(L.borrarActividad(s, a.id)); avisar(`${a.name} eliminada.`); },
+  });
+}
+
+const COLORES = (color) => `<fieldset><legend>Color</legend><div class="colores">${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => `<label><input type="radio" name="color" value="${c}" aria-label="Color ${c}" ${c === color ? 'checked' : ''}><span class="c${c}"></span></label>`).join('')}</div></fieldset>`;
+const colorLibre = () => [1, 2, 3, 4, 5, 6, 7, 8].find((c) => !s.groups.some((g) => g.color === c)) ?? 1;
+const opcion = (name, value, texto, marcada, clase = '') => `<label class="${clase}"><input type="radio" name="${name}" value="${value}" ${marcada ? 'checked' : ''}><span>${texto}</span></label>`;
+
+// d es lo escrito hasta ahora: crear un código a mitad de camino no lo borra.
+function hojaTarea(d) {
+  const leer = () => {
+    const f = new FormData(hoja.querySelector('form'));
+    return { id: d.id, text: f.get('texto').trim(), code: f.get('codigo') || null, due: f.get('fecha') || null, mark: f.get('marca') || null, parts: f.get('partes').split('\n').map((x) => x.trim()).filter(Boolean) };
+  };
+  const codigos = s.groups.flatMap((g) => s.codes.filter((c) => c.group === g.id && (!c.archived || c.id === d.code)));
+  abrirHoja(d.id ? 'Editar tarea' : 'Nueva tarea', `
+    <label>Tarea<input name="texto" maxlength="120" autocomplete="off" value="${esc(d.text ?? '')}"></label>
+    <fieldset><legend>Código</legend><div class="opciones">${codigos.map((c) => opcion('codigo', c.id, esc(c.code), c.id === d.code, `c${colorDe(c)}`)).join('')}${opcion('codigo', '', 'Sin código', !d.code)}<button type="button" data-hoja="codigo">Crear código</button></div></fieldset>
+    <label>Fecha de entrega (opcional)<input name="fecha" type="date" value="${d.due ?? ''}"></label>
+    <fieldset><legend>Estado</legend><div class="opciones">${opcion('marca', '', 'Pendiente', !d.mark)}${opcion('marca', 'urgente', '* Urgente', d.mark === 'urgente')}${opcion('marca', 'espera', '- En espera', d.mark === 'espera')}</div></fieldset>
+    <label>Partes, una por línea (opcional)<textarea name="partes" rows="${Math.max(2, (d.parts ?? []).length + 1)}" maxlength="2000">${esc((d.parts ?? []).join('\n'))}</textarea></label>
+    <p class="error" role="alert"></p>
+    <button class="principal" data-hoja="guardar">Guardar</button>
+    <div class="par">${d.id ? '<button type="button" class="texto peligro" data-hoja="eliminar">Eliminar</button>' : ''}<button type="button" class="texto" data-hoja="cerrar">Cancelar</button></div>`, {
+    codigo: () => { const b = leer(); hojaCodigo(null, (code) => hojaTarea({ ...b, code: code ?? b.code })); },
+    guardar: async () => {
+      const nueva = leer();
+      if (!nueva.text) return error('Escribe la tarea.');
+      hoja.close();
+      cambiar(L.guardarTarea(s, nueva, hoyK()), 'guardar');
+      if (nueva.due) await permisoYAvisos();
+    },
+    eliminar: () => abrirHoja('¿Eliminar la tarea?', `<p>${esc(d.text)} sale también de las semanas anteriores. No se puede deshacer.</p>
+      <button class="principal borrar" data-hoja="si" data-mantener>Mantén presionado para eliminar</button><button type="button" class="texto" data-hoja="cerrar">Cancelar</button>`, {
+      si: () => { hoja.close(); cambiar(L.borrarTarea(s, d.id)); avisar('Tarea eliminada.'); },
+    }),
+  });
+  if (!d.id && !d.text) hoja.querySelector('[name=texto]').focus();
+}
+
+// volver recibe el id del código guardado, o nada si se canceló.
+function hojaCodigo(c, volver = hojaCodigos) {
+  const grupo = c?.group ?? s.groups[0]?.id ?? 'nuevo';
+  abrirHoja(c ? 'Editar código' : 'Nuevo código', `
+    <label>Código corto<input name="corto" maxlength="10" autocomplete="off" placeholder="Mate" value="${esc(c?.code ?? '')}"></label>
+    <label>Nombre completo<input name="nombre" maxlength="40" autocomplete="off" placeholder="Matemáticas" value="${esc(c?.name ?? '')}"></label>
+    <fieldset><legend>Grupo</legend><div class="opciones">${s.groups.map((g) => opcion('grupo', g.id, esc(g.name), g.id === grupo, `c${g.color}`)).join('')}${opcion('grupo', 'nuevo', 'Grupo nuevo', grupo === 'nuevo')}</div></fieldset>
+    <div class="grupo-nuevo"><label>Nombre del grupo<input name="nombreGrupo" maxlength="40" autocomplete="off" placeholder="Universidad"></label>${COLORES(colorLibre())}</div>
+    <p class="error" role="alert"></p>
+    <button class="principal" data-hoja="guardar">Guardar</button>
+    <div class="par">${c ? `<button type="button" class="texto" data-hoja="archivar">${c.archived ? 'Reactivar' : 'Archivar'}</button><button type="button" class="texto peligro" data-hoja="eliminar">Eliminar</button>` : ''}<button type="button" class="texto" data-hoja="volver">Volver</button></div>`, {
+    guardar: () => {
+      const f = new FormData(hoja.querySelector('form'));
+      const [code, nombreGrupo] = [f.get('corto').trim().replace(/[[\]]/g, ''), f.get('nombreGrupo').trim()];
+      let group = f.get('grupo');
+      if (!code) return error('Escribe el código corto.');
+      if (s.codes.some((x) => x.id !== c?.id && !x.archived && x.code.toLowerCase() === code.toLowerCase())) return error(`Ya tienes el código ${code}.`);
+      if (group === 'nuevo' && !nombreGrupo) return error('Escribe el nombre del grupo.');
+      let nuevo = s;
+      if (group === 'nuevo') {
+        nuevo = L.guardarGrupo(nuevo, { name: nombreGrupo, color: Number(f.get('color')) });
+        group = nuevo.groups.at(-1).id;
+      }
+      nuevo = L.guardarCodigo(nuevo, { id: c?.id, group, code, name: f.get('nombre').trim() || code, archived: c?.archived });
+      cambiar(nuevo);
+      volver(c?.id ?? s.codes.at(-1).id);
+    },
+    archivar: () => { cambiar(L.guardarCodigo(s, { ...c, archived: !c.archived })); volver(); },
+    eliminar: () => {
+      const nuevo = L.borrarCodigo(s, c.id);
+      if (nuevo === s) return error('Tiene tareas guardadas. Archívalo para conservar el historial.');
+      cambiar(nuevo);
+      volver();
+    },
+    volver: () => volver(),
+  });
+}
+
+function hojaCodigos() {
+  abrirHoja('Grupos y códigos', `${s.groups.map((g) => `<section class="c${g.color}"><button type="button" class="fila-dia" data-hoja="grupo" data-id="${g.id}"><i class="punto"></i><b>${esc(g.name)}</b><small>Editar grupo</small></button>
+      <div class="opciones">${s.codes.filter((c) => c.group === g.id).map((c) => `<button type="button" data-hoja="codigo" data-id="${c.id}">${esc(c.code)}${c.archived ? ' (archivado)' : ''}</button>`).join('')}</div></section>`).join('')}
+    <button type="button" class="principal" data-hoja="nuevo">Nuevo código</button>
+    <button type="button" class="texto" data-hoja="cerrar">Cerrar</button>`, {
+    grupo: (b) => hojaGrupo(s.groups.find((g) => g.id === b.dataset.id)),
+    codigo: (b) => hojaCodigo(codigo(b.dataset.id)),
+    nuevo: () => hojaCodigo(),
+  });
+}
+
+function hojaGrupo(g) {
+  abrirHoja('Editar grupo', `<label>Nombre<input name="nombre" maxlength="40" autocomplete="off" value="${esc(g.name)}"></label>${COLORES(g.color)}
+    <p class="error" role="alert"></p>
+    <button class="principal" data-hoja="guardar">Guardar</button>
+    <div class="par"><button type="button" class="texto peligro" data-hoja="eliminar">Eliminar</button><button type="button" class="texto" data-hoja="volver">Volver</button></div>`, {
+    guardar: () => {
+      const f = new FormData(hoja.querySelector('form'));
+      if (!f.get('nombre').trim()) return error('Escribe un nombre.');
+      cambiar(L.guardarGrupo(s, { ...g, name: f.get('nombre').trim(), color: Number(f.get('color')) }));
+      hojaCodigos();
+    },
+    eliminar: () => {
+      const nuevo = L.borrarGrupo(s, g.id);
+      if (nuevo === s) return error('Este grupo tiene códigos. Muévelos a otro grupo o elimínalos primero.');
+      cambiar(nuevo);
+      hojaCodigos();
+    },
+    volver: () => hojaCodigos(),
   });
 }
 
@@ -373,7 +586,15 @@ const ACCIONES = {
     cambiar(nuevo, guardado && 'guardar');
     avisar(guardado ? `Guardado: ${s.entries.at(-1).min} min.` : 'Fue menos de un minuto, no se guardó.');
   },
+  tarea: ({ id }) => cambiar(L.alternarTarea(s, id, hoyK()), !s.tasks.find((t) => t.id === id).done && 'marcar'),
+  parte: ({ id, tarea: t }) => cambiar(L.alternarParte(s, t, id, hoyK()), !s.tasks.find((x) => x.id === t).parts.find((p) => p.id === id).done && 'marcar'),
+  nuevaTarea: ({ id }) => hojaTarea({ code: id }),
+  editarTarea: ({ id }) => { const t = s.tasks.find((x) => x.id === id); hojaTarea({ ...t, parts: t.parts.map((p) => p.text) }); },
+  nuevoCodigo: () => hojaCodigo(null, () => hoja.close()),
+  codigos: () => hojaCodigos(),
+  semana: ({ n }) => { hojaDom = L.mover(hojaDom, Number(n)); pintar(); entrar(vista, n * 3); },
   nueva: () => hojaActividad(),
+  nano: () => { frase++; $('.nano span').textContent = fraseNano(); entrar($('.nano span'), 0); },
   editar: ({ id }) => hojaActividad(actividad(id)),
   dia: ({ k }) => { diaCal = k; pintar(); vista.querySelector(`[data-k="${k}"]`).focus(); entrar($('.detalle'), 0); },
   mes: ({ n }) => {
@@ -410,13 +631,20 @@ vista.addEventListener('click', (e) => {
   if (b) ACCIONES[b.dataset.do](b.dataset);
 });
 vista.addEventListener('change', async (e) => {
+  if (e.target.role === 'switch' && !sinMovimiento.matches) {
+    const [de, a] = e.target.checked ? [0, 20] : [20, 0];
+    e.target.animate([{ transform: `translateX(${de}px)` }, { transform: 'translateX(10px) scaleX(1.5)' }, { transform: `translateX(${a}px)` }], { duration: 250, easing: 'ease-out', pseudoElement: '::before' });
+  }
+  if (e.target.id === 'con-nano') { conNano = e.target.checked; localStorage.setItem('sin-nano', conNano ? '0' : '1'); return; }
   if (e.target.id === 'sonidos') { S.silenciar(!e.target.checked); S.sonar('marcar'); return; }
+  if (e.target.id === 'hora-tareas') { if (e.target.value) cambiar({ ...s, taskHour: e.target.value }); else e.target.value = s.taskHour; return; }
   if (e.target.id !== 'archivo' || !e.target.files[0]) return;
   let nuevo;
   try { nuevo = JSON.parse(await e.target.files[0].text()); } catch { /* se avisa abajo */ }
   e.target.value = '';
   if (!L.esValido(nuevo)) return avisar('Ese archivo no es un respaldo de Time Keeper. No se cambió nada.');
-  abrirHoja('¿Reemplazar tus datos?', `<p>El respaldo tiene ${nuevo.activities.length} actividades y ${nuevo.entries.length} registros. Lo que tienes ahora en el teléfono se borra.</p>
+  nuevo = L.completar(nuevo);
+  abrirHoja('¿Reemplazar tus datos?', `<p>El respaldo tiene ${nuevo.activities.length} actividades, ${nuevo.entries.length} registros y ${nuevo.tasks.length} tareas. Lo que tienes ahora en el teléfono se borra.</p>
     <button class="principal" data-hoja="si">Reemplazar</button><button type="button" class="texto" data-hoja="cerrar">Cancelar</button>`, {
     si: () => { hoja.close(); cambiar(nuevo); avisar('Respaldo importado.'); revisarTimer(); },
   });
@@ -439,11 +667,14 @@ vista.addEventListener('pointerdown', (e) => {
   toque = { x: e.clientX, y: e.clientY };
   if (id) {
     toque.espera = setTimeout(() => {
+      const { x, y } = toque;
       soltar();
       // Al levantar el dedo llega un clic que abriría otra cosa o cerraría el menú.
       ignorarClic = true;
       S.sonar('toque');
       hojaMenu(actividad(id));
+      hoja.style.transformOrigin = `${x - hoja.offsetLeft}px ${y - hoja.offsetTop}px`;
+      animar(hoja, { opacity: 0, transform: 'scale(.2)' }, 220);
     }, 500);
   }
 });
@@ -474,11 +705,33 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);
+// Borrar pide mantener presionado; al soltar antes, retrocede.
+let apretado = null;
+function soltarBorrar() {
+  clearTimeout(apretado?.espera);
+  apretado?.b.classList.remove('apretando');
+  apretado = null;
+}
+hoja.addEventListener('pointerdown', (e) => {
+  soltarBorrar();
+  const b = e.target.closest('[data-mantener]');
+  if (!b || !e.isPrimary || e.button) return;
+  b.classList.add('apretando');
+  apretado = { b, espera: setTimeout(() => {
+    soltarBorrar();
+    ignorarClic = true;
+    accionHoja[b.dataset.hoja](b);
+  }, 800) };
+});
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, soltarBorrar);
+hoja.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-mantener]')) e.preventDefault(); });
 hoja.addEventListener('click', (e) => {
   if (e.target === hoja && !accionHoja.obligatoria) return hoja.close();
   const b = e.target.closest('[data-hoja]');
   if (!b) return;
   e.preventDefault();
+  // detail es 0 con teclado o lector de pantalla: ahí basta activar el botón.
+  if ('mantener' in b.dataset && e.detail) { if (b.dataset.hoja === 'borrar') error('Mantén presionado Borrar para quitar ese registro.'); return; }
   if (b.dataset.hoja === 'cerrar') hoja.close();
   else accionHoja[b.dataset.hoja](b);
 });
@@ -494,10 +747,10 @@ function revisarTimer() {
   if (s.timer && L.olvidado(s.timer, ahora()) && !accionHoja.obligatoria) hojaOlvidado();
 }
 // 'close' llega tarde: si ya se abrió otra hoja, sus acciones se quedan.
-hoja.addEventListener('close', () => { if (!hoja.open) accionHoja = {}; });
+hoja.addEventListener('close', () => { soltarBorrar(); if (!hoja.open) accionHoja = {}; });
 function tic() {
   const h = hoyK();
-  if (h !== ultimoDia) { ultimoDia = h; diaCal = h; pintar(); }
+  if (h !== ultimoDia) { ultimoDia = h; diaCal = h; hojaDom = L.domingoDe(h); pintar(); }
   if (!s.timer) return;
   const r = $('#reloj');
   if (r) r.textContent = reloj(L.transcurrido(s.timer, ahora()));
@@ -512,6 +765,9 @@ const { estado, danado } = await D.cargar();
 s = estado ?? L.estadoInicial();
 pintar();
 performance.mark('primera-pantalla');
+// También avisa la primera vez y cuando la letra termina de cargar.
+new ResizeObserver(() => moverMarca()).observe($('nav'));
+document.fonts.ready.then(() => moverMarca());
 if (!estado) D.guardar(s);
 if (danado) avisar('Tus datos estaban dañados. Guardé una copia aparte; importa tu último respaldo.');
 revisarTimer();

@@ -39,11 +39,28 @@ De fábrica no trae actividades. Ejemplos de uso:
 - Botón para buscar actualización y revisión diaria en segundo plano, con una notificación por versión nueva. La app la descarga, muestra el avance y abre el instalador de Android.
 - Transiciones de menos de medio segundo. No se muestran si el celular tiene activado reducir o quitar animaciones.
 
+### Tareas (acordado el 2027-01-02)
+Son lo que se hace una vez; lo que se repite es una actividad. No miden tiempo ni cambian porcentajes, rachas u horas.
+- **Hoja semanal**, de domingo a sábado. Lo pendiente pasa solo a la semana nueva con `→`; las hojas anteriores quedan como estaban y solo se consultan.
+- **Estados:** pendiente, `*` urgente, `-` en espera (no depende de mí: pasa de semana, pero no sale en Hoy ni avisa) y hecha (tachada).
+- **Grupos con color y códigos** creados en la app. Un código en uso se archiva, no se borra.
+- **Partes:** un solo nivel. Tachar la última cierra la tarea y tachar la tarea cierra sus partes; deshacer devuelve solo las que se cerraron así.
+- **Hoy** y Resumen diario muestran urgentes, vencidas y lo que vence en 3 días.
+- **Aviso** 3 días y 1 día antes, a las 7:00 p. m. (se cambia en Dashboard), una sola notificación por día.
+
+### Nano (acordado el 2027-01-02)
+Sale solo en Hoy, con una frase que cambia cada día y al tocarla. Se oculta en Dashboard. Su expresión sigue este orden:
+1. **Cronómetro:** hay uno corriendo.
+2. **Alerta:** hay una tarea urgente, vencida o que vence hoy o mañana.
+3. **Sonrisa:** el día va al 100%, o no toca nada y ya están hechas las tareas de Hoy.
+4. **Apenada:** hoy no toca ninguna actividad.
+5. **Serena:** lo demás, también cuando aún no hay actividades.
+
 ## 7. Excepciones y casos límite
 - Cronómetro olvidado: al doble de la meta se detiene y pregunta cuánto se hizo de verdad (supuesto).
 - Cambiar la meta aplica desde hoy; los días pasados conservan su meta anterior.
 - Dejar una actividad la archiva: sale del checklist, conserva su historial y se puede reactivar.
-- Eliminar una actividad pide confirmación y borra también su historial.
+- Eliminar una actividad pide confirmación y borra también su historial. Eliminar actividades, tareas y registros de tiempo se confirma manteniendo presionado.
 - Mantener presionada una actividad abre un menú rápido para editarla o eliminarla.
 - Deslizar el dedo a los lados cambia de pestaña.
 - Solo corre un cronómetro a la vez, y su tiempo cuenta para el día en que empezó, aunque cruce la medianoche (supuesto).

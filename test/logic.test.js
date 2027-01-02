@@ -168,3 +168,114 @@ test('el resumen trae lo que toca cada día, con la racha hasta ahí', () => {
     { nombre: 'Inglés', color: 1, meta: 60, hecho: 0, racha: 2 }, { nombre: 'Gym', color: 2, meta: 60, hecho: 0, racha: 0 }, { nombre: 'Leer', color: 3, meta: 20, hecho: 0, racha: 0 }]);
   assert.deepEqual(dias['2026-01-15'].map((f) => [f.nombre, f.racha]), [['Inglés', 0], ['Leer', 0]], 'si el miércoles no se hace, el jueves ya no hay racha');
 });
+
+// ---------- Tareas ----------
+// El domingo 2026-01-11 empieza la hoja de MIE.
+const DOM = '2026-01-11';
+const conCodigo = () => {
+  const s = L.guardarGrupo(L.estadoInicial(), { name: 'Universidad', color: 1 });
+  return L.guardarCodigo(s, { group: s.groups[0].id, code: 'Mate', name: 'Matemáticas' });
+};
+const nueva = (s, text, o = {}, k = MIE) => L.guardarTarea(s, { text, code: s.codes[0]?.id ?? null, due: null, mark: null, parts: [], ...o }, k);
+const tarea = (s, text) => s.tasks.find((t) => t.text === text);
+const hoja = (s, dom, hoy = MIE) => L.hojaSemana(s, dom, hoy).map(({ t, hecha, migrada }) => [t.text, hecha, migrada]);
+
+test('la hoja va de domingo a sábado', () => {
+  assert.deepEqual([DOM, MIE, '2026-01-17', '2026-01-18'].map(L.domingoDe), [DOM, DOM, DOM, '2026-01-18']);
+});
+
+test('lo pendiente pasa solo de semana y la hoja vieja no cambia al terminarlo', () => {
+  let s = nueva(conCodigo(), 'Parcial', {}, '2026-01-06');
+  assert.deepEqual(hoja(s, '2026-01-04'), [['Parcial', false, true]]);
+  assert.deepEqual(hoja(s, DOM), [['Parcial', false, true]]);
+  assert.deepEqual(hoja(s, '2025-12-28'), []);
+  assert.deepEqual(hoja(s, '2026-01-18'), []);
+  s = L.alternarTarea(s, s.tasks[0].id, MIE);
+  assert.deepEqual(hoja(s, '2026-01-04'), [['Parcial', false, true]]);
+  assert.deepEqual(hoja(s, DOM), [['Parcial', true, true]]);
+  assert.deepEqual(hoja(s, '2026-01-18', '2026-01-20'), []);
+});
+
+test('partes y tarea se tachan juntas, y deshacer respeta lo ya hecho', () => {
+  let s = nueva(conCodigo(), 'Talleres', { parts: ['Seis', 'Siete', 'Ocho'] });
+  const { id, parts: [a1, b1, c1] } = s.tasks[0];
+  const hechas = () => [!!s.tasks[0].done, ...s.tasks[0].parts.map((p) => !!p.done)];
+  s = L.alternarParte(s, id, a1.id, MIE);
+  s = L.alternarTarea(s, id, MIE);
+  assert.deepEqual(hechas(), [true, true, true, true]);
+  s = L.alternarTarea(s, id, MIE);
+  assert.deepEqual(hechas(), [false, true, false, false]);
+  s = L.alternarParte(L.alternarParte(s, id, b1.id, MIE), id, c1.id, MIE);
+  assert.deepEqual(hechas(), [true, true, true, true]);
+  assert.deepEqual([L.alternarTarea(s, id, MIE)].map((x) => x.tasks[0].parts.map((p) => !!p.done)), [[true, true, false]]);
+  s = L.alternarParte(s, id, a1.id, MIE);
+  assert.deepEqual(hechas(), [false, false, true, true]);
+});
+
+test('editar conserva las partes hechas y reabre si se agrega otra', () => {
+  let s = nueva(conCodigo(), 'Taller', { parts: ['Programar', 'Pasar'] });
+  const t = s.tasks[0];
+  s = L.alternarTarea(s, t.id, MIE);
+  s = L.guardarTarea(s, { ...t, parts: ['Programar en Excel', 'Pasar'] }, MIE);
+  assert.ok(s.tasks[0].done && s.tasks[0].parts.every((p) => p.done));
+  s = L.guardarTarea(s, { ...t, parts: ['Pasar', 'Programar en Excel', 'Entregar'] }, MIE);
+  assert.deepEqual([s.tasks[0].done, ...s.tasks[0].parts.map((p) => !!p.done)], [null, true, true, false]);
+});
+
+test('Hoy muestra lo urgente, lo vencido y lo que vence en 3 días', () => {
+  let s = conCodigo();
+  for (const [n, o] of [['sin fecha', {}], ['lejos', { due: '2026-01-18' }], ['cerca', { due: '2026-01-17' }], ['vencida', { due: '2026-01-02' }],
+    ['urgente', { mark: 'urgente' }], ['espera', { mark: 'espera', due: MIE }]]) s = nueva(s, n, o);
+  assert.deepEqual(L.tareasHoy(s, MIE).map((t) => t.text), ['vencida', 'cerca', 'urgente']);
+  s = L.alternarTarea(s, tarea(s, 'cerca').id, MIE);
+  assert.deepEqual(L.tareasHoy(s, MIE).map((t) => t.text), ['vencida', 'cerca', 'urgente'], 'lo hecho hoy se puede deshacer');
+  const r = L.resumenTareas(s, a(MIE, 6));
+  assert.deepEqual(r[MIE], [{ nombre: 'vencida [Mate]', vence: '2026-01-02', urgente: false }, { nombre: 'urgente [Mate]', vence: null, urgente: true }]);
+  assert.equal(r['2026-01-15'].length, 3);
+});
+
+test('las entregas avisan 3 días y 1 día antes, juntas', () => {
+  let s = conCodigo();
+  for (const [n, o] of [['A', { due: '2026-01-18' }], ['B', { due: '2026-01-16' }], ['C', { due: '2026-01-18', mark: 'espera' }]]) s = nueva(s, n, o);
+  const plan = (h) => L.planAvisos(s, a(MIE, h)).map((x) => [L.clave(x.at), x.at.getHours(), x.title, x.body]);
+  assert.deepEqual(plan(9), [['2026-01-15', 19, 'Entregas para mañana', 'B [Mate]. En 3 días: A [Mate]'], ['2026-01-17', 19, 'Entregas para mañana', 'A [Mate]']]);
+  s = L.alternarTarea(s, tarea(s, 'B').id, MIE);
+  assert.deepEqual(plan(9)[0].slice(2), ['Entregas en 3 días', 'A [Mate]']);
+});
+
+test('no se borra un código ni un grupo en uso', () => {
+  let s = nueva(conCodigo(), 'X');
+  const [c, g] = [s.codes[0].id, s.groups[0].id];
+  assert.equal(L.borrarCodigo(s, c).codes.length, 1);
+  assert.equal(L.borrarGrupo(s, g).groups.length, 1);
+  s = L.borrarGrupo(L.borrarCodigo(L.borrarTarea(s, s.tasks[0].id), c), g);
+  assert.deepEqual([s.tasks, s.codes, s.groups], [[], [], []]);
+});
+
+test('los datos de antes de las tareas siguen sirviendo', () => {
+  const { activities, entries, timer } = reg(base(), 'Leer', MIE, 5);
+  assert.ok(L.esValido({ activities, entries, timer }));
+  assert.deepEqual(L.completar({ activities, entries, timer }).tasks, []);
+  const s = nueva(conCodigo(), 'X', { parts: ['a'], due: MIE });
+  assert.ok(L.esValido(JSON.parse(JSON.stringify(L.alternarTarea(s, s.tasks[0].id, MIE)))));
+  assert.ok(!L.esValido({ ...s, codes: [] }));
+  assert.ok(!L.esValido({ ...s, tasks: [{ ...s.tasks[0], due: '2026-02-31' }] }));
+  assert.ok(!L.esValido({ ...s, taskHour: '25:00' }));
+});
+
+test('Nano: manda el cronómetro, luego lo que vence y al final el día', () => {
+  const caso = (s) => L.casoNano(s, MIE);
+  assert.equal(caso(L.estadoInicial()), 'inicio');
+  assert.equal(caso(base()), 'serena');
+  const lleno = ['Inglés', 'Gym', 'Leer'].reduce((s, n) => L.marcar(s, act(s, n), MIE), base());
+  assert.equal(caso(lleno), 'sonrisa');
+  const con = (o) => nueva({ ...conCodigo(), activities: lleno.activities, entries: lleno.entries }, 'X', o);
+  for (const o of [{ mark: 'urgente' }, { due: '2026-01-02' }, { due: '2026-01-15' }]) assert.equal(caso(con(o)), 'alerta');
+  for (const o of [{ due: '2026-01-16' }, { mark: 'espera', due: MIE }]) assert.equal(caso(con(o)), 'sonrisa');
+  const s = con({ due: MIE });
+  assert.equal(caso(L.iniciar(s, act(s, 'Leer'), a(MIE, 9))), 'cronometro');
+  const libre = L.guardarActividad(con({ due: MIE }), { name: 'Domingo', goal: 5, days: [0], color: 1, reminder: null }, MIE);
+  const soloDomingo = { ...libre, entries: [], activities: libre.activities.slice(-1) };
+  assert.equal(caso({ ...soloDomingo, tasks: [] }), 'apenada');
+  assert.equal(caso(L.alternarTarea(soloDomingo, soloDomingo.tasks[0].id, MIE)), 'sonrisa');
+});
