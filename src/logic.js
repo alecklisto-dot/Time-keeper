@@ -140,7 +140,7 @@ export function planAvisos(s, ahora) {
 export function resumenDias(s, ahora) {
   const hoy = clave(ahora);
   return Object.fromEntries(Array.from({ length: DIAS_AVISO }, (_, i) => mover(hoy, i)).map((k) => [k, detalleDia(s, k)
-    .filter((f) => f.meta).map(({ a, meta, hecho }) => ({ nombre: a.name, meta, hecho, racha: racha(s, a, k) }))]));
+    .filter((f) => f.meta).map(({ a, meta, hecho }) => ({ nombre: a.name, color: a.color, meta, hecho, racha: racha(s, a, k) }))]));
 }
 
 const esClave = (k) => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && clave(fecha(k)) === k;

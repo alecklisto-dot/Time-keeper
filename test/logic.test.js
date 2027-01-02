@@ -165,6 +165,6 @@ test('el resumen trae lo que toca cada día, con la racha hasta ahí', () => {
   const dias = L.resumenDias(s, a(MIE, 8));
   assert.equal(Object.keys(dias).length, 14);
   assert.deepEqual(dias[MIE], [
-    { nombre: 'Inglés', meta: 60, hecho: 0, racha: 2 }, { nombre: 'Gym', meta: 60, hecho: 0, racha: 0 }, { nombre: 'Leer', meta: 20, hecho: 0, racha: 0 }]);
+    { nombre: 'Inglés', color: 1, meta: 60, hecho: 0, racha: 2 }, { nombre: 'Gym', color: 2, meta: 60, hecho: 0, racha: 0 }, { nombre: 'Leer', color: 3, meta: 20, hecho: 0, racha: 0 }]);
   assert.deepEqual(dias['2026-01-15'].map((f) => [f.nombre, f.racha]), [['Inglés', 0], ['Leer', 0]], 'si el miércoles no se hace, el jueves ya no hay racha');
 });
