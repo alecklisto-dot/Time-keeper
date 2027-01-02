@@ -158,3 +158,13 @@ test('el respaldo se valida', () => {
   assert.ok(!L.esValido({ ...s, activities: [{ ...s.activities[0], versions: [] }] }));
   assert.throws(() => reg(base(), 'Leer', MIE, 0));
 });
+
+test('el resumen trae lo que toca cada día, con la racha hasta ahí', () => {
+  let s = base();
+  for (const k of ['2026-01-12', '2026-01-13']) s = reg(s, 'Inglés', k, 60);
+  const dias = L.resumenDias(s, a(MIE, 8));
+  assert.equal(Object.keys(dias).length, 14);
+  assert.deepEqual(dias[MIE], [
+    { nombre: 'Inglés', meta: 60, hecho: 0, racha: 2 }, { nombre: 'Gym', meta: 60, hecho: 0, racha: 0 }, { nombre: 'Leer', meta: 20, hecho: 0, racha: 0 }]);
+  assert.deepEqual(dias['2026-01-15'].map((f) => [f.nombre, f.racha]), [['Inglés', 0], ['Leer', 0]], 'si el miércoles no se hace, el jueves ya no hay racha');
+});

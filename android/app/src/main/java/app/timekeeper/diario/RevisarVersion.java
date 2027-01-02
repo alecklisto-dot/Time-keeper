@@ -11,7 +11,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import java.io.InputStream;
@@ -23,7 +22,8 @@ import org.json.JSONObject;
 /** Una vez al día busca una versión nueva en GitHub y avisa, aunque la app esté cerrada. */
 public class RevisarVersion extends JobService {
 
-    private static final String REPO = "alecklisto-dot/Time-keeper";
+    static final String VERSION = "version";
+    static final String REPO = "alecklisto-dot/Time-keeper";
     private static final String CANAL = "actualizaciones";
     // Lejos de los ids de los avisos de la app, que empiezan en 1.
     private static final int ID = 900001;
@@ -76,14 +76,17 @@ public class RevisarVersion extends JobService {
         if (!esMasNueva(etiqueta, actual) || etiqueta.equals(memoria.getString("avisada", "")) || !avisos.areNotificationsEnabled()) return;
 
         avisos.createNotificationChannel(new NotificationChannel(CANAL, "Actualizaciones", NotificationManager.IMPORTANCE_DEFAULT));
-        Intent descarga = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + REPO + "/releases/latest/download/time-keeper.apk"));
+        String version = etiqueta.replace("v", "");
+        Intent abrir = new Intent(this, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(VERSION, version);
         avisos.notify(
             ID,
             new NotificationCompat.Builder(this, CANAL)
                 .setSmallIcon(R.drawable.ic_aviso)
                 .setContentTitle("Hay una versión nueva de Time Keeper")
-                .setContentText("Toca para descargar la " + etiqueta.replace("v", "") + ".")
-                .setContentIntent(PendingIntent.getActivity(this, 0, descarga, PendingIntent.FLAG_IMMUTABLE))
+                .setContentText("Toca para actualizar a la " + version + ".")
+                .setContentIntent(PendingIntent.getActivity(this, ID, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                 .setAutoCancel(true)
                 .build()
         );

@@ -136,6 +136,13 @@ export function planAvisos(s, ahora) {
   return avisos.filter((x) => x.at > ahora).sort((x, y) => x.at - y.at).slice(0, 400).map((x, i) => ({ id: i + 1, ...x }));
 }
 
+// Para la app Resumen diario: lo que toca cada día que viene, tal como está ahora.
+export function resumenDias(s, ahora) {
+  const hoy = clave(ahora);
+  return Object.fromEntries(Array.from({ length: DIAS_AVISO }, (_, i) => mover(hoy, i)).map((k) => [k, detalleDia(s, k)
+    .filter((f) => f.meta).map(({ a, meta, hecho }) => ({ nombre: a.name, meta, hecho, racha: racha(s, a, k) }))]));
+}
+
 const esClave = (k) => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && clave(fecha(k)) === k;
 const esEntero = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 const esTexto = (t) => typeof t === 'string' && t.length > 0;

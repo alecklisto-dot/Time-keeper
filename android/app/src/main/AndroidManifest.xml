@@ -38,11 +38,23 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Exportado, pero solo responde a Resumen diario: comprueba su firma. -->
+        <provider
+            android:name=".CompartirResumen"
+            android:authorities="${applicationId}.resumen"
+            android:exported="true" />
     </application>
+
+    <!-- Android 11+: sin esto no se puede comprobar la firma de Resumen diario. -->
+    <queries>
+        <package android:name="app.resumen.diario" />
+    </queries>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Android 14+ lo exige para revisar versiones solo cuando hay red. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Se declara aquí porque la revisión diaria debe sobrevivir a un reinicio. -->

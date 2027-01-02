@@ -50,6 +50,7 @@ function cambiar(nuevo, sonido) {
   if (sonido) S.sonar(antes < 1 && L.avanceDia(s, hoyK()) === 1 ? 'dia-completo' : sonido);
   D.guardar(s).catch(() => avisar('No se pudo guardar. Revisa el espacio libre del teléfono.'));
   D.sincronizarAvisos(s);
+  D.compartir(s);
 }
 const actividad = (id) => s.activities.find((a) => a.id === id);
 
@@ -296,6 +297,57 @@ async function permisoYAvisos() {
 }
 
 // ---------- Acciones ----------
+// ---------- Actualización ----------
+const act = { nueva: null, lista: null, paso: 'quieto', p: 0, msg: '', abierto: false };
+const AYUDA_INSTALAR = 'Si Play Protect avisa, elige Más detalles y luego Instalar de todas formas. No desinstales esta versión: se borrarían tus datos.';
+
+function hojaActualizar() {
+  const version = act.nueva ?? act.lista;
+  const boton = act.paso === 'bajando'
+    ? `<div class="progreso" role="progressbar" aria-label="Descarga de la actualización" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${act.p}"><i style="transform:scaleX(${act.p / 100})"></i><span>Descargando ${act.p}%</span></div>`
+    : D.nativo ? `<button type="button" class="principal" data-hoja="seguir">${act.lista === version ? 'Instalar' : 'Descargar e instalar'}</button>` : '';
+  abrirHoja(`Hay una versión nueva: ${esc(version)}`, `<p role="status">${esc(act.msg || 'Se descarga aquí mismo y Android te pide confirmar. Tus datos se conservan.')}</p>
+    ${boton}
+    ${act.paso === 'bajando' ? '' : `<a class="texto enlace" href="${D.DESCARGA}" target="_blank">Descargar con el navegador</a>`}
+    <button type="button" class="texto" data-hoja="cerrar">${act.paso === 'bajando' ? 'Seguir usando la app' : 'Ahora no'}</button>`, { seguir: () => actualizarApp(version), esActualizar: true });
+}
+// Solo si sigue a la vista: la descarga no debe tapar otra hoja.
+const repintarActualizar = () => { if (hoja.open && accionHoja.esActualizar) hojaActualizar(); };
+
+async function actualizarApp(version) {
+  if (act.paso !== 'quieto') return;
+  try {
+    if (act.lista !== version) {
+      Object.assign(act, { paso: 'bajando', p: 0, msg: '' });
+      repintarActualizar();
+      await D.descargarVersion(version);
+      act.lista = version;
+    }
+  } catch {
+    Object.assign(act, { paso: 'quieto', msg: 'La descarga se cortó. Revisa tu conexión e intenta de nuevo.' });
+    return repintarActualizar();
+  }
+  act.paso = 'quieto';
+  try {
+    act.abierto = await D.instalarVersion(version) === 'abierto';
+    act.msg = act.abierto ? AYUDA_INSTALAR : 'Activa «Permitir de esta fuente» para Time Keeper y vuelve a tocar Instalar.';
+  } catch {
+    act.lista = await D.instaladorListo().catch(() => null);
+    act.msg = 'No se pudo abrir el instalador. Intenta de nuevo o descárgala con el navegador.';
+  }
+  repintarActualizar();
+}
+
+// Una vez al día, después de pintar y sin molestar si no hay internet.
+async function revisarAlAbrir() {
+  if (!D.nativo || localStorage.getItem('revisado') === hoyK()) return;
+  const { nueva } = await D.buscarVersion();
+  localStorage.setItem('revisado', hoyK());
+  if (!nueva) return;
+  act.nueva = nueva;
+  avisar(`Hay una versión nueva (${nueva}). Actualízala desde Dashboard.`);
+}
+
 const ACCIONES = {
   check: ({ id }) => {
     const a = actividad(id);
@@ -336,15 +388,17 @@ const ACCIONES = {
   }),
   importar: () => $('#archivo').click(),
   actualizar: async () => {
+    if (act.paso !== 'quieto') return hojaActualizar();
     avisar('Buscando...');
     try {
       await D.pedirPermisoAvisos();
-      const { actual, nueva } = await D.buscarVersion();
-      if (!nueva) return avisar(`Ya tienes la última versión (${actual}).`);
+      act.lista = await D.instaladorListo();
+      let actual = '';
+      try { ({ actual, nueva: act.nueva } = await D.buscarVersion()); } catch (e) { if (!act.lista) throw e; } // lo descargado se instala sin red
+      if (!act.nueva && !act.lista) return avisar(`Ya tienes la última versión (${actual}).`);
       avisar('');
-      abrirHoja(`Hay una versión nueva: ${esc(nueva)}`, `<p>Tienes la ${esc(actual)}. Descárgala, abre el archivo e instálala encima. No desinstales esta: se borrarían tus datos.</p>
-        <a class="principal" href="${D.DESCARGA}" target="_blank">Descargar</a>
-        <button type="button" class="texto" data-hoja="cerrar">Ahora no</button>`);
+      act.msg = '';
+      hojaActualizar();
     } catch {
       avisar('No se pudo revisar. Comprueba tu conexión e intenta de nuevo.');
     }
@@ -449,7 +503,7 @@ function tic() {
   if (r) r.textContent = reloj(L.transcurrido(s.timer, ahora()));
   revisarTimer();
 }
-App.addListener('resume', () => { if (!s) return; tic(); D.sincronizarAvisos(s); });
+App.addListener('resume', () => { if (!s) return; tic(); D.sincronizarAvisos(s); D.compartir(s); });
 App.addListener('backButton', () => {
   if (hoja.open) { if (!accionHoja.obligatoria) hoja.close(); } else if (tab !== 'hoy') irA('hoy'); else App.minimizeApp();
 });
@@ -463,5 +517,10 @@ if (danado) avisar('Tus datos estaban dañados. Guardé una copia aparte; import
 revisarTimer();
 setInterval(tic, 1000);
 // Después de pintar: los avisos y sonidos nunca retrasan la primera pantalla.
-setTimeout(() => D.sincronizarAvisos(s));
+setTimeout(() => { D.sincronizarAvisos(s); D.compartir(s); });
+D.escucharActualizacion({
+  progreso: (p) => { act.p = p; repintarActualizar(); },
+  abrir: (version) => { act.nueva = version; act.msg = ''; if (!accionHoja.obligatoria) hojaActualizar(); },
+});
+setTimeout(() => revisarAlAbrir().catch(() => {}));
 setTimeout(() => S.preparar().catch((e) => console.error('Sin sonidos', e)));

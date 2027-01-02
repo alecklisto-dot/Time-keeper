@@ -1,13 +1,14 @@
 // Todo lo que toca el teléfono: guardar, avisos y respaldo.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { esMasNueva, esValido, planAvisos } from './logic.js';
+import { esMasNueva, esValido, planAvisos, resumenDias } from './logic.js';
 
-const nativo = Capacitor.isNativePlatform();
+const Actualizar = registerPlugin('Actualizar');
+export const nativo = Capacitor.isNativePlatform();
 const CLAVE = 'estado';
 
 export async function cargar() {
@@ -22,6 +23,10 @@ export async function cargar() {
 }
 
 export const guardar = (estado) => Preferences.set({ key: CLAVE, value: JSON.stringify(estado) });
+
+// Lo lee CompartirResumen.java. Si falla no importa: se vuelve a escribir en el próximo cambio.
+export const compartir = (estado) => Preferences.set({ key: 'resumen', value: JSON.stringify({ dias: resumenDias(estado, new Date()) }) })
+  .catch((e) => console.error('No se pudo compartir el resumen', e));
 
 export async function pedirPermisoAvisos() {
   if (!nativo) return true;
@@ -70,5 +75,16 @@ export async function buscarVersion() {
   const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error(`GitHub respondió ${r.status}`);
   const { tag_name: etiqueta } = await r.json();
-  return { actual, nueva: esMasNueva(etiqueta, actual) ? etiqueta.replace(/^v/, '') : null };
+  if (!/^v\d+\.\d+\.\d+$/.test(etiqueta)) throw new Error('Versión no válida');
+  return { actual, nueva: esMasNueva(etiqueta, actual) ? etiqueta.slice(1) : null };
+}
+
+// Actualizar.java: descarga, guarda y abre el instalador de Android.
+export const instaladorListo = async () => nativo ? (await Actualizar.instalador()).version : null;
+export const descargarVersion = (version) => Actualizar.descargar({ version });
+export const instalarVersion = async (version) => (await Actualizar.instalar({ version })).estado;
+export function escucharActualizacion({ progreso, abrir }) {
+  if (!nativo) return;
+  Actualizar.addListener('progreso', ({ p }) => progreso(p));
+  Actualizar.addListener('abrir', ({ version }) => abrir(version));
 }

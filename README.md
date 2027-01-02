@@ -21,7 +21,7 @@ No pide cuenta. Solo usa internet para revisar en GitHub si hay una versión nue
 
 1. Abre el enlace de descarga desde tu celular.
 2. Abre el archivo y acepta instalar desde el navegador. Android puede advertirte porque la app no viene de Play Store.
-3. Cuando salga una versión nueva te llega una notificación; también puedes buscarla desde Dashboard. Instálala encima. **No desinstales la anterior:** se borrarían tus datos.
+3. Cuando salga una versión nueva te llega una notificación; también puedes buscarla desde Dashboard. Se descarga e instala encima desde la misma app. **No desinstales la anterior:** se borrarían tus datos.
 
 ## Conviene saber
 

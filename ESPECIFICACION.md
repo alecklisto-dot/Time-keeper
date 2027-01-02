@@ -36,7 +36,7 @@ De fábrica no trae actividades. Ejemplos de uso:
 - El cronómetro avisa al llegar a la meta y sigue contando hasta que se detiene.
 - Cada actividad puede tener su recordatorio, a la hora elegida; solo suena los días que toca y si falta completarla.
 - Sonidos cortos al marcar, iniciar el cronómetro, guardar tiempo, completar el día, cambiar de pestaña y tocar botones. Se apagan en Dashboard.
-- Botón para buscar actualización y revisión diaria en segundo plano, con una notificación por versión nueva.
+- Botón para buscar actualización y revisión diaria en segundo plano, con una notificación por versión nueva. La app la descarga, muestra el avance y abre el instalador de Android.
 - Transiciones de menos de medio segundo. No se muestran si el celular tiene activado reducir o quitar animaciones.
 
 ## 7. Excepciones y casos límite

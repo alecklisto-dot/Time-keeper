@@ -71,6 +71,10 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .texto { color: var(--suave); font-weight: 600; padding: 0 .5rem; }
 .texto.peligro, .secundario.peligro { color: var(--error); }
 .principal.borrar { background: var(--error); color: var(--papel); }
+.enlace { display: grid; place-items: center; min-height: 48px; text-decoration: none; }
+.progreso { position: relative; display: grid; place-items: center; min-height: 48px; border-radius: 14px; overflow: hidden; background: var(--n0); font-weight: 600; }
+.progreso i { position: absolute; inset: 0; background: var(--c1); opacity: .35; transform-origin: left; }
+.progreso span { position: relative; }
 .par { display: flex; gap: .75rem; justify-content: space-between; }
 
 .mes { display: flex; align-items: center; margin-bottom: 1rem; }
